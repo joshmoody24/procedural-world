@@ -54,8 +54,8 @@ static func inset_polygon(polygon: PackedVector2Array, offset: float) -> PackedV
 		var curr := polygon[i]
 		var next := polygon[(i + 1) % n]
 
-		var line_prev := _get_inset_line(prev, curr, offset, centroid)
-		var line_next := _get_inset_line(curr, next, offset, centroid)
+		var line_prev := get_inset_line(prev, curr, offset, centroid)
+		var line_next := get_inset_line(curr, next, offset, centroid)
 
 		var new_vertex := line_intersection(line_prev, line_next)
 		result.append(new_vertex)
@@ -83,7 +83,8 @@ static func smooth_polygon(polygon: PackedVector2Array, iterations: int) -> Pack
 	return result
 
 
-static func _get_inset_line(p1: Vector2, p2: Vector2, offset: float, centroid: Vector2) -> Dictionary:
+## Compute an inset line for an edge, offset inward toward the centroid.
+static func get_inset_line(p1: Vector2, p2: Vector2, offset: float, centroid: Vector2) -> Dictionary:
 	var dir := (p2 - p1).normalized()
 	var normal := Vector2(-dir.y, dir.x)
 

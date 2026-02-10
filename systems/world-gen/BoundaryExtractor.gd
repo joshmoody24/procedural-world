@@ -59,15 +59,7 @@ class _Edge:
 		territory = p_territory
 
 	func get_key() -> String:
-		# Canonical key: sort points so (A,B) and (B,A) hash the same
-		# Uses reduced precision to handle floating point differences
-		var p1 := start
-		var p2 := end
-		if p1.x > p2.x or (is_equal_approx(p1.x, p2.x) and p1.y > p2.y):
-			var temp := p1
-			p1 = p2
-			p2 = temp
-		return "%.1f,%.1f-%.1f,%.1f" % [p1.x, p1.y, p2.x, p2.y]
+		return GeometryUtils.edge_key(start, end)
 
 
 static func extract_boundaries(cells: Array[VoronoiSolver.TerritoryCell]) -> Array[PathSegment]:
@@ -105,22 +97,6 @@ static func extract_boundaries(cells: Array[VoronoiSolver.TerritoryCell]) -> Arr
 		# edges.size() > 2 would be weird, ignore
 
 	return segments
-
-
-static func get_internal_paths(segments: Array[PathSegment]) -> Array[PathSegment]:
-	var result: Array[PathSegment] = []
-	for seg in segments:
-		if not seg.is_fence_edge:
-			result.append(seg)
-	return result
-
-
-static func get_fence_edges(segments: Array[PathSegment]) -> Array[PathSegment]:
-	var result: Array[PathSegment] = []
-	for seg in segments:
-		if seg.is_fence_edge:
-			result.append(seg)
-	return result
 
 
 ## Compute inset territories and path polygons with perfect vertex alignment
@@ -354,7 +330,6 @@ static func _build_vertex_map(cells: Array[VoronoiSolver.TerritoryCell]) -> Dict
 	return vertex_map
 
 
-## Create canonical vertex key with reduced precision for floating point tolerance
 ## Compute the inset polygon by offsetting internal edges inward
 static func _compute_inset_polygon(
 	polygon: PackedVector2Array,
@@ -380,29 +355,14 @@ static func _compute_inset_polygon(
 		var edge_next_internal: bool = edge_is_internal[i]
 
 		# Compute inset lines for both edges meeting at this vertex
-		var line_prev := _get_inset_line(prev, curr, half_width if edge_prev_internal else 0.0, centroid)
-		var line_next := _get_inset_line(curr, next, half_width if edge_next_internal else 0.0, centroid)
+		var line_prev := GeometryUtils.get_inset_line(prev, curr, half_width if edge_prev_internal else 0.0, centroid)
+		var line_next := GeometryUtils.get_inset_line(curr, next, half_width if edge_next_internal else 0.0, centroid)
 
 		# New vertex = intersection of the two inset lines
 		var new_vertex := GeometryUtils.line_intersection(line_prev, line_next)
 		result.append(new_vertex)
 
 	return result
-
-
-## Get the inset line for an edge
-static func _get_inset_line(p1: Vector2, p2: Vector2, offset: float, centroid: Vector2) -> Dictionary:
-	var dir := (p2 - p1).normalized()
-	var normal := Vector2(-dir.y, dir.x)  # Perpendicular (90 degrees CCW)
-
-	# Determine which way is "inward" (toward polygon interior/centroid)
-	var mid := (p1 + p2) * 0.5
-	if (centroid - mid).dot(normal) < 0:
-		normal = -normal
-
-	# Offset point along inward normal
-	var offset_point := p1 + normal * offset
-	return {"point": offset_point, "direction": dir}
 
 
 ## Find the index of the edge in target_polygon that matches (start, end)

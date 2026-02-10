@@ -1,14 +1,14 @@
 [gd_resource type="Resource" script_class="PreserveConfig" format=3 uid="uid://qam7rmm5y5hk"]
 
-[ext_resource type="Script" uid="uid://dfh4y3s6txvgl" path="res://generation/resources/PreserveConfig.gd" id="1"]
-[ext_resource type="Script" uid="uid://cvrww5uhp0l4y" path="res://generation/resources/DistanceConstraint.gd" id="1_f6ys5"]
-[ext_resource type="Resource" path="res://presets/yard.tres" id="2"]
-[ext_resource type="Resource" path="res://presets/wendigo.tres" id="3"]
+[ext_resource type="Script" path="res://systems/world-gen/resources/PreserveConfig.gd" id="1"]
+[ext_resource type="Script" path="res://systems/world-gen/resources/DistanceConstraint.gd" id="1_f6ys5"]
+[ext_resource type="Resource" uid="uid://cv40c8rnoloba" path="res://presets/yard.tres" id="2"]
+[ext_resource type="Resource" uid="uid://b15sih6oo0a26" path="res://presets/wendigo.tres" id="3"]
 [ext_resource type="Resource" uid="uid://cabykj2b7hujh" path="res://presets/lake.tres" id="4"]
 [ext_resource type="Resource" uid="uid://dprfiohl3fkng" path="res://presets/forest.tres" id="5"]
-[ext_resource type="Script" uid="uid://budpncyaqo7vx" path="res://generation/resources/TerritoryType.gd" id="5_1sq0b"]
-[ext_resource type="Resource" path="res://presets/wendigo_yard_constraint.tres" id="6"]
-[ext_resource type="Resource" path="res://presets/lake_yard_constraint.tres" id="7"]
+[ext_resource type="Script" path="res://systems/world-gen/resources/TerritoryType.gd" id="5_1sq0b"]
+[ext_resource type="Resource" uid="uid://dgxdm0njkmj8l" path="res://presets/wendigo_yard_constraint.tres" id="6"]
+[ext_resource type="Resource" uid="uid://bknc0mr8v7ul1" path="res://presets/lake_yard_constraint.tres" id="7"]
 
 [resource]
 script = ExtResource("1")

@@ -1,11 +1,11 @@
 [gd_scene format=3 uid="uid://cu1uqhwn0j244"]
 
-[ext_resource type="Script" uid="uid://xpern6mog8uv" path="res://visualization/PreserveVisualizer.gd" id="1"]
+[ext_resource type="Script" uid="uid://xpern6mog8uv" path="res://systems/visualization/PreserveVisualizer.gd" id="1"]
 [ext_resource type="Resource" uid="uid://qam7rmm5y5hk" path="res://presets/default_config.tres" id="2"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="3"]
 [ext_resource type="Script" uid="uid://cqgwr5mxp8ldk" path="res://main_ui.gd" id="4"]
-[ext_resource type="Script" uid="uid://bjio75jn7wiq5" path="res://player/BirdsEyeCamera.gd" id="5"]
-[ext_resource type="Script" uid="uid://ggdiorgtyj7x" path="res://player/ViewManager.gd" id="6"]
+[ext_resource type="Script" uid="uid://bjio75jn7wiq5" path="res://entities/player/BirdsEyeCamera.gd" id="5"]
+[ext_resource type="Script" uid="uid://ggdiorgtyj7x" path="res://entities/player/ViewManager.gd" id="6"]
 
 [node name="Main" type="Node3D" unique_id=1541829367]
 

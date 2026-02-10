@@ -22,7 +22,6 @@ static func build_territory_mesh(
 
 	result.edge_subdivisions = edge_subdivisions
 
-	# Step 2: Build mesh using shared edge points
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
@@ -52,11 +51,6 @@ static func _create_noise(config: PreserveConfig) -> FastNoiseLite:
 
 ## Build subdivision points for all unique edges across all cells.
 static func build_edge_subdivisions(cells: Array[VoronoiSolver.TerritoryCell], edge_length: float) -> Dictionary:
-	return _build_edge_subdivisions(cells, edge_length)
-
-
-## Build subdivision points for all unique edges across all cells
-static func _build_edge_subdivisions(cells: Array[VoronoiSolver.TerritoryCell], edge_length: float) -> Dictionary:
 	assert(edge_length > 0.0)
 	var subdivisions := {}
 
@@ -472,7 +466,7 @@ static func _add_junction_polygon(
 		var p0 := vertices[i]
 		var p1 := vertices[(i + 1) % vertices.size()]
 		# CCW order: center, p0, p1
-		_add_path_triangle_3d(
+		_add_triangle_3d(
 			surface_tool,
 			center,
 			p0,
@@ -534,69 +528,6 @@ static func _add_path_strip(
 	)
 
 
-## Add a path triangle with height matching the terrain at each vertex
-static func _add_path_triangle_3d(
-	surface_tool: SurfaceTool,
-	p0: Vector2,
-	p1: Vector2,
-	p2: Vector2,
-	color: Color,
-	noise: FastNoiseLite,
-	height_scale: float,
-	lake_offset_polygons: Array[Dictionary],
-	height_overrides: Dictionary
-) -> void:
-	# Use same height calculation as territories - this ensures vertices match exactly
-	var v0 := Vector3(p0.x, _get_height_with_overrides(p0, noise, height_scale, lake_offset_polygons, height_overrides), p0.y)
-	var v1 := Vector3(p1.x, _get_height_with_overrides(p1, noise, height_scale, lake_offset_polygons, height_overrides), p1.y)
-	var v2 := Vector3(p2.x, _get_height_with_overrides(p2, noise, height_scale, lake_offset_polygons, height_overrides), p2.y)
-
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(v0)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(v1)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(v2)
-
-
-## Fallback: simple quad for mismatched edge subdivisions
-static func _add_path_quad(
-	surface_tool: SurfaceTool,
-	a_start: Vector2,
-	a_end: Vector2,
-	b_end: Vector2,
-	b_start: Vector2,
-	color: Color,
-	noise: FastNoiseLite,
-	height_scale: float,
-	lake_offset_polygons: Array[Dictionary],
-	height_overrides: Dictionary
-) -> void:
-	# CCW winding order when viewed from above (Y+)
-	_add_path_triangle_3d(
-		surface_tool,
-		a_start,
-		b_start,
-		a_end,
-		color,
-		noise,
-		height_scale,
-		lake_offset_polygons,
-		height_overrides
-	)
-	_add_path_triangle_3d(
-		surface_tool,
-		a_end,
-		b_start,
-		b_end,
-		color,
-		noise,
-		height_scale,
-		lake_offset_polygons,
-		height_overrides
-	)
-
-
 static func _stitch_path_strip(
 	surface_tool: SurfaceTool,
 	points_a: Array[Vector2],
@@ -633,7 +564,7 @@ static func _stitch_path_strip(
 
 		if i == max_i:
 			var b_next := points_b[j + 1]
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_curr,
 				b_curr,
@@ -647,7 +578,7 @@ static func _stitch_path_strip(
 			j += 1
 		elif j == max_j:
 			var a_next := points_a[i + 1]
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_curr,
 				b_curr,
@@ -662,7 +593,7 @@ static func _stitch_path_strip(
 		elif absf(a_next_t - b_next_t) <= epsilon:
 			var a_next := points_a[i + 1]
 			var b_next := points_b[j + 1]
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_curr,
 				b_curr,
@@ -673,7 +604,7 @@ static func _stitch_path_strip(
 				lake_offset_polygons,
 				height_overrides
 			)
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_next,
 				b_curr,
@@ -688,7 +619,7 @@ static func _stitch_path_strip(
 			j += 1
 		elif a_next_t < b_next_t:
 			var a_next := points_a[i + 1]
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_curr,
 				b_curr,
@@ -702,7 +633,7 @@ static func _stitch_path_strip(
 			i += 1
 		else:
 			var b_next := points_b[j + 1]
-			_add_path_triangle_3d(
+			_add_triangle_3d(
 				surface_tool,
 				a_curr,
 				b_curr,
@@ -714,45 +645,6 @@ static func _stitch_path_strip(
 				height_overrides
 			)
 			j += 1
-
-
-static func _resample_edge_points(points: Array[Vector2], target_count: int) -> Array[Vector2]:
-	if points.size() <= 1 or target_count <= 1:
-		return points
-	if points.size() == target_count:
-		return points
-
-	var distances: Array[float] = []
-	distances.resize(points.size())
-	distances[0] = 0.0
-
-	var total := 0.0
-	for i in range(1, points.size()):
-		total += points[i - 1].distance_to(points[i])
-		distances[i] = total
-
-	if total <= 0.000001:
-		var result: Array[Vector2] = []
-		for i in range(target_count):
-			result.append(points[0])
-		return result
-
-	var step := total / float(target_count - 1)
-	var result_points: Array[Vector2] = []
-	result_points.resize(target_count)
-
-	var segment_idx := 0
-	for i in range(target_count):
-		var d := step * float(i)
-		while segment_idx < distances.size() - 2 and distances[segment_idx + 1] < d:
-			segment_idx += 1
-
-		var d0 := distances[segment_idx]
-		var d1 := distances[segment_idx + 1]
-		var t := 0.0 if d1 <= d0 else (d - d0) / (d1 - d0)
-		result_points[i] = points[segment_idx].lerp(points[segment_idx + 1], t)
-
-	return result_points
 
 
 static func build_fence_mesh(segments: Array[BoundaryExtractor.PathSegment], config: PreserveConfig) -> ArrayMesh:
