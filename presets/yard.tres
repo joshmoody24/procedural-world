@@ -1,6 +1,6 @@
-[gd_resource type="Resource" script_class="TerritoryType" format=3 uid="uid://cv40c8rnoloba"]
+[gd_resource type="Resource" script_class="YardTerritoryType" format=3 uid="uid://cv40c8rnoloba"]
 
-[ext_resource type="Script" uid="uid://bkjm1tjd1pl8a" path="res://systems/world-gen/resources/TerritoryType.gd" id="1"]
+[ext_resource type="Script" path="res://systems/world-gen/resources/YardTerritoryType.gd" id="1"]
 
 [resource]
 script = ExtResource("1")

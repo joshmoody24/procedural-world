@@ -45,34 +45,18 @@ static func _try_place_point(
 	fence_polygon: PackedVector2Array,
 	rng: RandomNumberGenerator
 ) -> TerritoryPoint:
+	var context := TerritoryType.PlacementContext.new()
+	context.fence_polygon = fence_polygon
+	context.rng = rng
+	context.existing_points = existing_points
+
 	for attempt in config.max_placement_attempts:
-		var candidate := _generate_candidate_position(fence_polygon, rng)
+		var candidate := territory_type.generate_candidate_position(context)
 
 		if _is_valid_placement(candidate, territory_type, existing_points, config):
 			return TerritoryPoint.new(candidate, territory_type)
 
 	return null
-
-
-static func _generate_candidate_position(fence_polygon: PackedVector2Array, rng: RandomNumberGenerator) -> Vector2:
-	# Get bounding box of fence
-	var min_bound := Vector2(INF, INF)
-	var max_bound := Vector2(-INF, -INF)
-	for point in fence_polygon:
-		min_bound = min_bound.min(point)
-		max_bound = max_bound.max(point)
-
-	# Rejection sampling: generate random point in bounding box, check if inside polygon
-	for i in 100:
-		var candidate := Vector2(
-			rng.randf_range(min_bound.x, max_bound.x),
-			rng.randf_range(min_bound.y, max_bound.y)
-		)
-		if Geometry2D.is_point_in_polygon(candidate, fence_polygon):
-			return candidate
-
-	# Fallback to center if we somehow can't find a point
-	return Vector2.ZERO
 
 
 static func _is_valid_placement(

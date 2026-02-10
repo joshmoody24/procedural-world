@@ -66,12 +66,16 @@ static func extract_boundaries(cells: Array[VoronoiSolver.TerritoryCell]) -> Arr
 	# Process edges: shared edges become paths, unique edges are fence
 	var edges: Array[Edge] = []
 
+	# Track which cells touch the fence
+	var fence_adjacent_cells := {}
+
 	for key in edge_map:
 		var edge_infos: Array = edge_map[key]
 
 		if edge_infos.size() == 1:
 			# Unique edge = fence boundary
 			var info: _EdgeInfo = edge_infos[0]
+			fence_adjacent_cells[info.cell_idx] = true
 			edges.append(Edge.new(
 				info.start,
 				info.end,
@@ -95,5 +99,11 @@ static func extract_boundaries(cells: Array[VoronoiSolver.TerritoryCell]) -> Arr
 				info_b.territory
 			))
 		# edges.size() > 2 would be weird, ignore
+
+	# Downgrade PATH edges where both cells touch fence
+	for edge in edges:
+		if edge.type == EdgeType.PATH:
+			if fence_adjacent_cells.has(edge.cell_a_idx) and fence_adjacent_cells.has(edge.cell_b_idx):
+				edge.type = EdgeType.BOUNDARY_ONLY
 
 	return edges
