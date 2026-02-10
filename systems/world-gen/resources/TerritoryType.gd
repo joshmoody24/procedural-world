@@ -16,10 +16,7 @@ extends Resource
 @export var sub_config: Resource = null  ## PreserveConfig for recursive generation
 @export var sub_paths_visible: bool = false
 
-@export_group("Water")
-@export var water_enabled: bool = false
-@export var water_surface_offset: float = -0.2
-@export var water_color: Color = Color(0.2, 0.4, 0.7, 0.5)
-@export var lake_depth_offset: float = -4.0
-@export var lake_shore_width: float = 5.0
-@export var water_smooth_iterations: int = 2
+
+## Called after the cell's mesh instance is created. Subclasses override to customize.
+func apply_to_cell(_mesh_instance: MeshInstance3D, _cell: VoronoiSolver.TerritoryCell, _config: PreserveConfig) -> void:
+	pass

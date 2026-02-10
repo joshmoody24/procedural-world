@@ -122,3 +122,18 @@ static func _point_segment_distance_sq(p: Vector2, a: Vector2, b: Vector2) -> fl
 	t = clampf(t, 0.0, 1.0)
 	var closest := a + ab * t
 	return p.distance_squared_to(closest)
+
+
+## Compute distance from a point to a line segment.
+static func point_to_segment_distance(point: Vector2, seg_start: Vector2, seg_end: Vector2) -> float:
+	return sqrt(_point_segment_distance_sq(point, seg_start, seg_end))
+
+
+## Compute distance from a point to the nearest path edge.
+static func distance_to_nearest_path_edge(point: Vector2, edges: Array[BoundaryExtractor.Edge]) -> float:
+	var min_distance := INF
+	for edge in edges:
+		if edge.type == BoundaryExtractor.EdgeType.PATH:
+			var dist := point_to_segment_distance(point, edge.start, edge.end)
+			min_distance = minf(min_distance, dist)
+	return min_distance

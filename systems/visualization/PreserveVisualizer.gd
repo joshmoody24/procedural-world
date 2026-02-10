@@ -3,16 +3,14 @@ extends Node3D
 
 @export var config: PreserveConfig
 
-var _terrain_mesh_instance: MeshInstance3D
-var _path_mesh_instance: MeshInstance3D
+var _terrain_container: Node3D  # Container for cell mesh instances
 var _fence_mesh_instance: MeshInstance3D
-var _water_mesh_instance: MeshInstance3D
 var _collision_body: StaticBody3D
 
-var _terrain_material: StandardMaterial3D
-var _path_material: StandardMaterial3D
+var _terrain_material: ShaderMaterial
 var _fence_material: StandardMaterial3D
-var _water_material: StandardMaterial3D
+
+const TERRAIN_SHADER = preload("res://systems/visualization/terrain.gdshader")
 
 
 func _ready() -> void:
@@ -24,15 +22,9 @@ func _ready() -> void:
 
 
 func _setup_materials() -> void:
-	# Terrain material - vertex colors, unshaded for N64 look
-	_terrain_material = StandardMaterial3D.new()
-	_terrain_material.vertex_color_use_as_albedo = true
-	_terrain_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	# Path material
-	_path_material = StandardMaterial3D.new()
-	_path_material.vertex_color_use_as_albedo = true
-	_path_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# Terrain material - shader with path blending
+	_terrain_material = ShaderMaterial.new()
+	_terrain_material.shader = TERRAIN_SHADER
 
 	# Fence material
 	_fence_material = StandardMaterial3D.new()
@@ -40,34 +32,16 @@ func _setup_materials() -> void:
 	_fence_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_fence_material.cull_mode = BaseMaterial3D.CULL_DISABLED  # Visible from both sides
 
-	# Water material
-	_water_material = StandardMaterial3D.new()
-	_water_material.vertex_color_use_as_albedo = true
-	_water_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	_water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
-
 
 func _setup_mesh_instances() -> void:
-	_terrain_mesh_instance = MeshInstance3D.new()
-	_terrain_mesh_instance.name = "TerrainMesh"
-	_terrain_mesh_instance.material_override = _terrain_material
-	add_child(_terrain_mesh_instance)
-
-	_path_mesh_instance = MeshInstance3D.new()
-	_path_mesh_instance.name = "PathMesh"
-	_path_mesh_instance.material_override = _path_material
-	add_child(_path_mesh_instance)
+	_terrain_container = Node3D.new()
+	_terrain_container.name = "TerrainCells"
+	add_child(_terrain_container)
 
 	_fence_mesh_instance = MeshInstance3D.new()
 	_fence_mesh_instance.name = "FenceMesh"
 	_fence_mesh_instance.material_override = _fence_material
 	add_child(_fence_mesh_instance)
-
-	_water_mesh_instance = MeshInstance3D.new()
-	_water_mesh_instance.name = "WaterMesh"
-	_water_mesh_instance.material_override = _water_material
-	add_child(_water_mesh_instance)
 
 	# Collision body for terrain
 	_collision_body = StaticBody3D.new()
@@ -80,42 +54,54 @@ func regenerate() -> void:
 		push_error("PreserveVisualizer: No config assigned")
 		return
 
+	# Update shader parameters from config
+	_terrain_material.set_shader_parameter("path_color", config.path_color)
+
 	var result := PreserveGenerator.generate(config)
 
-	_terrain_mesh_instance.mesh = result.territory_mesh
-	_path_mesh_instance.mesh = result.path_mesh
+	# Clear old cell meshes
+	for child in _terrain_container.get_children():
+		child.queue_free()
+
+	# Add new cell meshes
+	for i in result.cell_meshes.size():
+		var cell := result.cells[i]
+		var cell_mesh := result.cell_meshes[i]
+		if cell_mesh != null:
+			var mesh_instance := MeshInstance3D.new()
+			mesh_instance.name = "CellMesh_%d" % i
+			mesh_instance.mesh = cell_mesh
+			mesh_instance.material_override = _terrain_material
+			_terrain_container.add_child(mesh_instance)
+
+			# Let territory type customize its cell
+			cell.type.apply_to_cell(mesh_instance, cell, config)
+
 	_fence_mesh_instance.mesh = result.fence_mesh
-	_water_mesh_instance.mesh = result.water_mesh
 
-	# Update collision (include both territory and path meshes)
-	_update_collision(result.territory_mesh, result.path_mesh)
+	# Update collision from modified meshes (after apply_to_cell)
+	_update_collision()
 
-	print("Generated preserve with %d cells, %d boundary segments" % [
+	print("Generated preserve with %d cells, %d edges" % [
 		result.cells.size(),
-		result.boundaries.size()
+		result.edges.size()
 	])
 
 
-func _update_collision(terrain_mesh: ArrayMesh, path_mesh: ArrayMesh) -> void:
+func _update_collision() -> void:
 	# Remove old collision shapes
 	for child in _collision_body.get_children():
 		child.queue_free()
 
-	# Create trimesh collision from terrain
-	if terrain_mesh != null:
-		var terrain_shape := terrain_mesh.create_trimesh_shape()
-		if terrain_shape:
-			var collision_shape := CollisionShape3D.new()
-			collision_shape.shape = terrain_shape
-			_collision_body.add_child(collision_shape)
-
-	# Create trimesh collision from paths
-	if path_mesh != null:
-		var path_shape := path_mesh.create_trimesh_shape()
-		if path_shape:
-			var collision_shape := CollisionShape3D.new()
-			collision_shape.shape = path_shape
-			_collision_body.add_child(collision_shape)
+	# Create trimesh collision from each cell mesh (after territory types have modified them)
+	for cell_node in _terrain_container.get_children():
+		var mesh_instance := cell_node as MeshInstance3D
+		if mesh_instance and mesh_instance.mesh:
+			var shape := mesh_instance.mesh.create_trimesh_shape()
+			if shape:
+				var collision_shape := CollisionShape3D.new()
+				collision_shape.shape = shape
+				_collision_body.add_child(collision_shape)
 
 
 func regenerate_with_seed(new_seed: int) -> void:
