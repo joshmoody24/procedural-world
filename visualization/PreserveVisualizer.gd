@@ -6,11 +6,13 @@ extends Node3D
 var _terrain_mesh_instance: MeshInstance3D
 var _path_mesh_instance: MeshInstance3D
 var _fence_mesh_instance: MeshInstance3D
+var _water_mesh_instance: MeshInstance3D
 var _collision_body: StaticBody3D
 
 var _terrain_material: StandardMaterial3D
 var _path_material: StandardMaterial3D
 var _fence_material: StandardMaterial3D
+var _water_material: StandardMaterial3D
 
 
 func _ready() -> void:
@@ -38,6 +40,13 @@ func _setup_materials() -> void:
 	_fence_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_fence_material.cull_mode = BaseMaterial3D.CULL_DISABLED  # Visible from both sides
 
+	# Water material
+	_water_material = StandardMaterial3D.new()
+	_water_material.vertex_color_use_as_albedo = true
+	_water_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_water_material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_water_material.cull_mode = BaseMaterial3D.CULL_DISABLED
+
 
 func _setup_mesh_instances() -> void:
 	_terrain_mesh_instance = MeshInstance3D.new()
@@ -55,6 +64,11 @@ func _setup_mesh_instances() -> void:
 	_fence_mesh_instance.material_override = _fence_material
 	add_child(_fence_mesh_instance)
 
+	_water_mesh_instance = MeshInstance3D.new()
+	_water_mesh_instance.name = "WaterMesh"
+	_water_mesh_instance.material_override = _water_material
+	add_child(_water_mesh_instance)
+
 	# Collision body for terrain
 	_collision_body = StaticBody3D.new()
 	_collision_body.name = "TerrainCollision"
@@ -71,6 +85,7 @@ func regenerate() -> void:
 	_terrain_mesh_instance.mesh = result.territory_mesh
 	_path_mesh_instance.mesh = result.path_mesh
 	_fence_mesh_instance.mesh = result.fence_mesh
+	_water_mesh_instance.mesh = result.water_mesh
 
 	# Update collision (include both territory and path meshes)
 	_update_collision(result.territory_mesh, result.path_mesh)

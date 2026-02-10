@@ -1,6 +1,7 @@
 extends CharacterBody3D
 
 @export var move_speed: float = 5.0  # ~jogging speed in m/s
+@export var sprint_multiplier: float = 20.0
 @export var mouse_sensitivity: float = 0.003
 @export var camera_distance: float = 6.0
 @export var camera_height: float = 2.5
@@ -13,7 +14,6 @@ var _yaw: float = 0.0
 var _target_yaw: float = 0.0  # Target for smooth camera rotation
 var _facing_yaw: float = 0.0  # Direction player is facing (based on last movement)
 var _snapping_camera: bool = false
-
 
 func _ready() -> void:
 	# Create camera pivot (rotates horizontally around player)
@@ -93,8 +93,10 @@ func _physics_process(delta: float) -> void:
 	var move_dir := (forward * -input_dir.y + right * input_dir.x).normalized()
 
 	# Apply movement
-	velocity.x = move_dir.x * move_speed
-	velocity.z = move_dir.z * move_speed
+	var speed_multiplier := sprint_multiplier if Input.is_action_pressed("sprint") else 1.0
+	var speed := move_speed * speed_multiplier
+	velocity.x = move_dir.x * speed
+	velocity.z = move_dir.z * speed
 
 	# Track facing direction when moving
 	if input_dir.length() > 0.1:

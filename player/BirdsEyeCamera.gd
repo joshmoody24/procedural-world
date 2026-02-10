@@ -2,7 +2,7 @@ class_name BirdsEyeCamera
 extends Node3D
 
 @export var fly_speed: float = 200.0
-@export var height: float = 600.0
+@export var height: float = 1000
 
 var _camera: Camera3D
 

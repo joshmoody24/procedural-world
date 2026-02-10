@@ -1,26 +1,17 @@
-[gd_resource type="Resource" script_class="PreserveConfig" load_steps=8 format=3]
+[gd_resource type="Resource" script_class="PreserveConfig" format=3 uid="uid://qam7rmm5y5hk"]
 
-[ext_resource type="Script" path="res://generation/resources/PreserveConfig.gd" id="1"]
+[ext_resource type="Script" uid="uid://dfh4y3s6txvgl" path="res://generation/resources/PreserveConfig.gd" id="1"]
+[ext_resource type="Script" uid="uid://cvrww5uhp0l4y" path="res://generation/resources/DistanceConstraint.gd" id="1_f6ys5"]
 [ext_resource type="Resource" path="res://presets/yard.tres" id="2"]
 [ext_resource type="Resource" path="res://presets/wendigo.tres" id="3"]
-[ext_resource type="Resource" path="res://presets/lake.tres" id="4"]
-[ext_resource type="Resource" path="res://presets/forest.tres" id="5"]
+[ext_resource type="Resource" uid="uid://cabykj2b7hujh" path="res://presets/lake.tres" id="4"]
+[ext_resource type="Resource" uid="uid://dprfiohl3fkng" path="res://presets/forest.tres" id="5"]
+[ext_resource type="Script" uid="uid://budpncyaqo7vx" path="res://generation/resources/TerritoryType.gd" id="5_1sq0b"]
 [ext_resource type="Resource" path="res://presets/wendigo_yard_constraint.tres" id="6"]
 [ext_resource type="Resource" path="res://presets/lake_yard_constraint.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
-generation_seed = 0
-preserve_radius = 500.0
-territory_types = [ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")]
-distance_constraints = [ExtResource("6"), ExtResource("7")]
-fence_point_count = 24
-fence_irregularity = 0.3
-fence_height = 15.0
-fence_color = Color(0.4, 0.3, 0.2, 1)
-path_width = 5.0
-path_color = Color(0.6, 0.5, 0.4, 1)
-tessellation_edge_length = 40.0
-height_scale = 8.0
-height_frequency = 0.01
-max_placement_attempts = 100
+preserve_radius = 1000.0
+territory_types = Array[ExtResource("5_1sq0b")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+distance_constraints = Array[ExtResource("1_f6ys5")]([ExtResource("6"), ExtResource("7")])

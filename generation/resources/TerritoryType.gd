@@ -15,3 +15,11 @@ extends Resource
 @export_group("Sub-Areas")
 @export var sub_config: Resource = null  ## PreserveConfig for recursive generation
 @export var sub_paths_visible: bool = false
+
+@export_group("Water")
+@export var water_enabled: bool = false
+@export var water_surface_offset: float = -0.2
+@export var water_color: Color = Color(0.2, 0.4, 0.7, 0.5)
+@export var lake_depth_offset: float = -4.0
+@export var lake_shore_width: float = 5.0
+@export var water_smooth_iterations: int = 2

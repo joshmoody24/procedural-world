@@ -1,12 +1,12 @@
-[gd_resource type="Resource" script_class="TerritoryType" load_steps=2 format=3]
+[gd_resource type="Resource" script_class="TerritoryType" format=3 uid="uid://cabykj2b7hujh"]
 
-[ext_resource type="Script" path="res://generation/resources/TerritoryType.gd" id="1"]
+[ext_resource type="Script" uid="uid://budpncyaqo7vx" path="res://generation/resources/TerritoryType.gd" id="1"]
 
 [resource]
 script = ExtResource("1")
 id = &"lake"
 display_name = "Lake"
-color = Color(0.2, 0.4, 0.7, 1)
+color = Color(0.1859631, 0.25192213, 0.12837145, 1)
 weight = 1.2
-exclusion_radius = 50.0
-placement_count = 1
+water_enabled = true
+lake_depth_offset = -40.0
