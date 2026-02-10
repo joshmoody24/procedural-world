@@ -1,0 +1,63 @@
+[gd_scene format=3 uid="uid://cu1uqhwn0j244"]
+
+[ext_resource type="Script" uid="uid://xpern6mog8uv" path="res://visualization/PreserveVisualizer.gd" id="1"]
+[ext_resource type="Resource" path="res://presets/default_config.tres" id="2"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="3"]
+[ext_resource type="Script" uid="uid://cqgwr5mxp8ldk" path="res://main_ui.gd" id="4"]
+[ext_resource type="Script" path="res://player/BirdsEyeCamera.gd" id="5"]
+[ext_resource type="Script" path="res://player/ViewManager.gd" id="6"]
+
+[node name="Main" type="Node3D" unique_id=1541829367]
+
+[node name="PreserveVisualizer" type="Node3D" parent="." unique_id=346455715]
+script = ExtResource("1")
+config = ExtResource("2")
+
+[node name="Player" parent="." unique_id=1856975801 instance=ExtResource("3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 20, 0)
+
+[node name="BirdsEyeCamera" type="Node3D" parent="."]
+script = ExtResource("5")
+
+[node name="ViewManager" type="Node" parent="."]
+script = ExtResource("6")
+player_path = NodePath("../Player")
+birds_eye_path = NodePath("../BirdsEyeCamera")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=303744510]
+transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 100, 0)
+shadow_enabled = true
+
+[node name="UI" type="CanvasLayer" parent="." unique_id=21508864]
+
+[node name="VBoxContainer" type="VBoxContainer" parent="UI" unique_id=1660932728]
+offset_left = 20.0
+offset_top = 20.0
+offset_right = 220.0
+offset_bottom = 150.0
+
+[node name="RegenerateButton" type="Button" parent="UI/VBoxContainer" unique_id=1637642725]
+layout_mode = 2
+text = "Regenerate (Random)"
+
+[node name="SeedLabel" type="Label" parent="UI/VBoxContainer" unique_id=791098781]
+layout_mode = 2
+text = "Seed:"
+
+[node name="SeedInput" type="SpinBox" parent="UI/VBoxContainer" unique_id=1543761845]
+layout_mode = 2
+max_value = 999999.0
+value = 12345.0
+
+[node name="RegenerateSeededButton" type="Button" parent="UI/VBoxContainer" unique_id=1352326824]
+layout_mode = 2
+text = "Regenerate (With Seed)"
+
+[node name="HintLabel" type="Label" parent="UI/VBoxContainer" unique_id=681217817]
+layout_mode = 2
+text = "WASD to move, Mouse to look
+ESC to release mouse
+Toggle View for bird's eye"
+
+[node name="UIController" type="Node" parent="UI" unique_id=1851826309]
+script = ExtResource("4")

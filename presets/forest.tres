@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TerritoryType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://generation/resources/TerritoryType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"forest"
+display_name = "Forest"
+color = Color(0.15, 0.4, 0.2, 1)
+weight = 1.0
+exclusion_radius = 40.0
+placement_count = 10

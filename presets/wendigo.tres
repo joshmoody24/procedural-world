@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="TerritoryType" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://generation/resources/TerritoryType.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wendigo"
+display_name = "Wendigo Territory"
+color = Color(0.3, 0.15, 0.35, 1)
+weight = 1.0
+exclusion_radius = 80.0
+placement_count = 1
