@@ -38,19 +38,9 @@ static func _create_noise(config: PreserveConfig) -> FastNoiseLite:
 	return noise
 
 
-## Creates canonical edge key so (A,B) and (B,A) map to the same edge
-## Uses reduced precision (%.1f) to handle floating point differences
-static func _edge_key(p1: Vector2, p2: Vector2) -> String:
-	# Sort by x, then y to get consistent ordering
-	if p1.x > p2.x or (is_equal_approx(p1.x, p2.x) and p1.y > p2.y):
-		var temp := p1
-		p1 = p2
-		p2 = temp
-	return "%.1f,%.1f-%.1f,%.1f" % [p1.x, p1.y, p2.x, p2.y]
-
-
 ## Build subdivision points for all unique edges across all cells
 static func _build_edge_subdivisions(cells: Array[VoronoiSolver.TerritoryCell], edge_length: float) -> Dictionary:
+	assert(edge_length > 0.0)
 	var subdivisions := {}
 
 	for cell in cells:
@@ -58,7 +48,7 @@ static func _build_edge_subdivisions(cells: Array[VoronoiSolver.TerritoryCell], 
 		for i in polygon.size():
 			var p0 := polygon[i]
 			var p1 := polygon[(i + 1) % polygon.size()]
-			var key := _edge_key(p0, p1)
+			var key := GeometryUtils.edge_key(p0, p1)
 
 			if subdivisions.has(key):
 				continue  # Already subdivided this edge
@@ -79,7 +69,7 @@ static func _build_edge_subdivisions(cells: Array[VoronoiSolver.TerritoryCell], 
 
 ## Get subdivision points for an edge, in the correct order for this cell's winding
 static func _get_edge_points(p0: Vector2, p1: Vector2, edge_subdivisions: Dictionary) -> Array[Vector2]:
-	var key := _edge_key(p0, p1)
+	var key := GeometryUtils.edge_key(p0, p1)
 	var points: Array[Vector2] = []
 
 	if not edge_subdivisions.has(key):

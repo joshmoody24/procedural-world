@@ -128,6 +128,7 @@ static func compute_inset_and_paths(
 	cells: Array[VoronoiSolver.TerritoryCell],
 	path_width: float
 ) -> InsetResult:
+	assert(path_width >= 0.0)
 	var result := InsetResult.new()
 	result.inset_cells = []
 	result.path_polygons = []
@@ -136,11 +137,40 @@ static func compute_inset_and_paths(
 	if cells.is_empty():
 		return result
 
-	# Step 1: Build edge map to identify internal vs fence edges
 	var edge_map := _build_edge_map(cells)
+	var cell_inset_data := _build_cell_inset_data(cells, edge_map, path_width, result.inset_cells)
+	result.path_polygons = _build_path_polygons(cells, cell_inset_data)
+	result.junction_polygons = _build_junction_polygons(cells, cell_inset_data)
 
-	# Step 2: For each cell, determine which edges are internal and compute inset polygon
-	var cell_inset_data: Array[Dictionary] = []  # Stores original polygon, inset polygon, and edge info per cell
+	return result
+
+
+## Build a map of all edges to their owning cells
+static func _build_edge_map(cells: Array[VoronoiSolver.TerritoryCell]) -> Dictionary:
+	var edge_map := {}  # key -> Array of {cell_idx, edge_idx}
+
+	for cell_idx in cells.size():
+		var polygon := cells[cell_idx].polygon
+		for i in polygon.size():
+			var start := polygon[i]
+			var end := polygon[(i + 1) % polygon.size()]
+			var key := GeometryUtils.edge_key(start, end)
+
+			if not edge_map.has(key):
+				edge_map[key] = []
+			edge_map[key].append({"cell_idx": cell_idx, "edge_idx": i})
+
+	return edge_map
+
+
+## Build inset polygons and per-cell edge metadata for path/junction generation.
+static func _build_cell_inset_data(
+	cells: Array[VoronoiSolver.TerritoryCell],
+	edge_map: Dictionary,
+	path_width: float,
+	inset_cells: Array[VoronoiSolver.TerritoryCell]
+) -> Array[Dictionary]:
+	var cell_inset_data: Array[Dictionary] = []
 
 	for cell_idx in cells.size():
 		var cell := cells[cell_idx]
@@ -154,7 +184,7 @@ static func compute_inset_and_paths(
 		for i in n:
 			var start := polygon[i]
 			var end := polygon[(i + 1) % n]
-			var key := _canonical_edge_key(start, end)
+			var key := GeometryUtils.edge_key(start, end)
 			var edge_info: Array = edge_map.get(key, [])
 
 			var is_internal := false
@@ -186,15 +216,22 @@ static func compute_inset_and_paths(
 
 		# Create inset cell
 		var inset_cell := VoronoiSolver.TerritoryCell.new(cell.point, inset_polygon, cell.type)
-		result.inset_cells.append(inset_cell)
+		inset_cells.append(inset_cell)
 
-	# Step 3: Create path polygons for internal edges
+	return cell_inset_data
+
+
+## Create path polygons for internal edges.
+static func _build_path_polygons(
+	cells: Array[VoronoiSolver.TerritoryCell],
+	cell_inset_data: Array[Dictionary]
+) -> Array[PathPolygon]:
 	var processed_edges := {}  # Track which edges we've already created paths for
+	var path_polygons: Array[PathPolygon] = []
 
 	for cell_idx in cells.size():
 		var data: Dictionary = cell_inset_data[cell_idx]
 		var original: PackedVector2Array = data["original"]
-		var inset: PackedVector2Array = data["inset"]
 		var edge_is_internal: Array = data["edge_is_internal"]
 		var edge_neighbors: Array = data["edge_neighbors"]
 		var type_a: TerritoryType = data["type"]
@@ -209,7 +246,7 @@ static func compute_inset_and_paths(
 				continue
 
 			# Create canonical key to avoid duplicate paths
-			var edge_key := _canonical_edge_key(original[i], original[(i + 1) % n])
+			var edge_key := GeometryUtils.edge_key(original[i], original[(i + 1) % n])
 			if processed_edges.has(edge_key):
 				continue
 			processed_edges[edge_key] = true
@@ -217,7 +254,6 @@ static func compute_inset_and_paths(
 			# Get the neighbor's data
 			var neighbor_data: Dictionary = cell_inset_data[neighbor_idx]
 			var neighbor_original: PackedVector2Array = neighbor_data["original"]
-			var neighbor_inset: PackedVector2Array = neighbor_data["inset"]
 			var type_b: TerritoryType = neighbor_data["type"]
 
 			# Find the corresponding edge in neighbor's polygon
@@ -231,14 +267,21 @@ static func compute_inset_and_paths(
 
 			# Store the cell and edge indices for the path
 			# MeshBuilder will look up actual vertices from inset_cells to ensure exact matching
-			result.path_polygons.append(PathPolygon.new(
+			path_polygons.append(PathPolygon.new(
 				cell_idx, i,              # Cell A and its edge index
 				neighbor_idx, neighbor_edge_idx,  # Cell B and its edge index
 				type_a, type_b
 			))
 
-	# Step 4: Create junction polygons where 3+ territories meet
-	# Build vertex map: which cells share each vertex
+	return path_polygons
+
+
+## Create junction polygons where 3+ territories meet.
+static func _build_junction_polygons(
+	cells: Array[VoronoiSolver.TerritoryCell],
+	cell_inset_data: Array[Dictionary]
+) -> Array[JunctionPolygon]:
+	var junction_polygons: Array[JunctionPolygon] = []
 	var vertex_map := _build_vertex_map(cells)
 
 	for vertex_key in vertex_map:
@@ -289,27 +332,9 @@ static func compute_inset_and_paths(
 			junction_verts.append(vert_data["vertex"])
 
 		if junction_verts.size() >= 3:
-			result.junction_polygons.append(JunctionPolygon.new(junction_verts))
+			junction_polygons.append(JunctionPolygon.new(junction_verts))
 
-	return result
-
-
-## Build a map of all edges to their owning cells
-static func _build_edge_map(cells: Array[VoronoiSolver.TerritoryCell]) -> Dictionary:
-	var edge_map := {}  # key -> Array of {cell_idx, edge_idx}
-
-	for cell_idx in cells.size():
-		var polygon := cells[cell_idx].polygon
-		for i in polygon.size():
-			var start := polygon[i]
-			var end := polygon[(i + 1) % polygon.size()]
-			var key := _canonical_edge_key(start, end)
-
-			if not edge_map.has(key):
-				edge_map[key] = []
-			edge_map[key].append({"cell_idx": cell_idx, "edge_idx": i})
-
-	return edge_map
+	return junction_polygons
 
 
 ## Build a map of vertices to their owning cells (for junction detection)
@@ -320,7 +345,7 @@ static func _build_vertex_map(cells: Array[VoronoiSolver.TerritoryCell]) -> Dict
 		var polygon := cells[cell_idx].polygon
 		for i in polygon.size():
 			var vertex := polygon[i]
-			var key := _vertex_key(vertex)
+			var key := GeometryUtils.vertex_key(vertex)
 
 			if not vertex_map.has(key):
 				vertex_map[key] = []
@@ -330,20 +355,6 @@ static func _build_vertex_map(cells: Array[VoronoiSolver.TerritoryCell]) -> Dict
 
 
 ## Create canonical vertex key with reduced precision for floating point tolerance
-static func _vertex_key(v: Vector2) -> String:
-	return "%.1f,%.1f" % [v.x, v.y]
-
-
-## Create canonical edge key so (A,B) and (B,A) map to the same edge
-## Uses reduced precision (%.1f) to handle floating point differences in Voronoi computation
-static func _canonical_edge_key(p1: Vector2, p2: Vector2) -> String:
-	if p1.x > p2.x or (is_equal_approx(p1.x, p2.x) and p1.y > p2.y):
-		var temp := p1
-		p1 = p2
-		p2 = temp
-	return "%.1f,%.1f-%.1f,%.1f" % [p1.x, p1.y, p2.x, p2.y]
-
-
 ## Compute the inset polygon by offsetting internal edges inward
 static func _compute_inset_polygon(
 	polygon: PackedVector2Array,
@@ -358,7 +369,7 @@ static func _compute_inset_polygon(
 	var half_width := path_width * 0.5
 
 	# Compute polygon centroid for determining inward direction
-	var centroid := _polygon_centroid(polygon)
+	var centroid := GeometryUtils.polygon_centroid(polygon)
 
 	for i in n:
 		var prev := polygon[(i - 1 + n) % n]
@@ -373,7 +384,7 @@ static func _compute_inset_polygon(
 		var line_next := _get_inset_line(curr, next, half_width if edge_next_internal else 0.0, centroid)
 
 		# New vertex = intersection of the two inset lines
-		var new_vertex := _line_intersection(line_prev, line_next)
+		var new_vertex := GeometryUtils.line_intersection(line_prev, line_next)
 		result.append(new_vertex)
 
 	return result
@@ -392,29 +403,6 @@ static func _get_inset_line(p1: Vector2, p2: Vector2, offset: float, centroid: V
 	# Offset point along inward normal
 	var offset_point := p1 + normal * offset
 	return {"point": offset_point, "direction": dir}
-
-
-## Compute intersection of two lines
-static func _line_intersection(line_a: Dictionary, line_b: Dictionary) -> Vector2:
-	var p1: Vector2 = line_a["point"]
-	var d1: Vector2 = line_a["direction"]
-	var p2: Vector2 = line_b["point"]
-	var d2: Vector2 = line_b["direction"]
-
-	var cross := d1.x * d2.y - d1.y * d2.x
-	if abs(cross) < 0.0001:
-		return p1  # Parallel lines, use p1 as fallback
-
-	var t := ((p2.x - p1.x) * d2.y - (p2.y - p1.y) * d2.x) / cross
-	return p1 + d1 * t
-
-
-## Compute polygon centroid
-static func _polygon_centroid(polygon: PackedVector2Array) -> Vector2:
-	var center := Vector2.ZERO
-	for p in polygon:
-		center += p
-	return center / polygon.size()
 
 
 ## Find the index of the edge in target_polygon that matches (start, end)
