@@ -2,10 +2,9 @@ class_name MeshBuilder
 extends RefCounted
 
 
-## Build a single cell mesh with vertex colors and path distance in UV
+## Build a cell mesh with world UVs for shader-based texture blending
 static func build_cell_mesh(
 	cell: TerritoryCell,
-	edges: Array[BoundaryExtractor.Edge],
 	config: PreserveConfig,
 	noise: FastNoiseLite
 ) -> ArrayMesh:
@@ -16,122 +15,50 @@ static func build_cell_mesh(
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	var territory_color := cell.type.color
-	var path_half_width := config.path_width / 2.0
+	var boundary_points := _subdivide_polygon(polygon, config.tessellation_edge_length)
 
-	var cell_path_edges := edges.filter(func(edge: BoundaryExtractor.Edge) -> bool:
-		return edge.type == BoundaryExtractor.EdgeType.PATH and (edge.cell_a == cell or edge.cell_b == cell)
-	)
-
-	# Build boundary points with subdivision
-	var boundary_points := _build_boundary_points_simple(polygon, config.tessellation_edge_length)
-
-	# Compute centroid for fan triangulation
+	# Fan triangulation from centroid
 	var center := Vector2.ZERO
 	for p in boundary_points:
 		center += p
 	center /= boundary_points.size()
 
-	# Fan triangulation: center to each edge of the subdivided boundary
 	for i in boundary_points.size():
 		var p0 := boundary_points[i]
 		var p1 := boundary_points[(i + 1) % boundary_points.size()]
-		_add_triangle_3d_with_path_uv(
-			surface_tool,
-			center,
-			p0,
-			p1,
-			territory_color,
-			path_half_width,
-			cell_path_edges,
-			noise,
-			config.height_scale
-		)
+		_add_triangle(surface_tool, center, p0, p1, cell.type.color, noise, config.height_scale)
 
 	surface_tool.generate_normals()
 	return surface_tool.commit()
 
 
-## Build subdivision points for a polygon's edges.
-static func _build_boundary_points_simple(polygon: PackedVector2Array, edge_length: float) -> PackedVector2Array:
-	var boundary_points := PackedVector2Array()
+static func _subdivide_polygon(polygon: PackedVector2Array, max_edge_length: float) -> PackedVector2Array:
+	var result := PackedVector2Array()
 	for i in polygon.size():
 		var p0 := polygon[i]
 		var p1 := polygon[(i + 1) % polygon.size()]
+		var subdivisions := maxi(1, int(p0.distance_to(p1) / max_edge_length))
 
-		# subdivide edge
-		var seg_length := p0.distance_to(p1)
-		var num_subdivisions := maxi(1, int(seg_length / edge_length))
+		for j in subdivisions:
+			result.append(p0.lerp(p1, float(j) / float(subdivisions)))
 
-		for j in range(num_subdivisions):
-			var t := float(j) / float(num_subdivisions)
-			boundary_points.append(p0.lerp(p1, t))
-
-	return boundary_points
+	return result
 
 
-static func _add_triangle_3d_with_path_uv(
+static func _add_triangle(
 	surface_tool: SurfaceTool,
 	p0: Vector2,
 	p1: Vector2,
 	p2: Vector2,
-	territory_color: Color,
-	path_half_width: float,
-	cell_path_edges: Array[BoundaryExtractor.Edge],
+	color: Color,
 	noise: FastNoiseLite,
 	height_scale: float
 ) -> void:
-	var v0 := Vector3(p0.x, _get_height(p0, noise, height_scale), p0.y)
-	var v1 := Vector3(p1.x, _get_height(p1, noise, height_scale), p1.y)
-	var v2 := Vector3(p2.x, _get_height(p2, noise, height_scale), p2.y)
-
-	# Compute normalized path distance for UV (0 = on path center, 1 = at path edge or beyond)
-	var uv0 := _get_path_uv(p0, path_half_width, cell_path_edges)
-	var uv1 := _get_path_uv(p1, path_half_width, cell_path_edges)
-	var uv2 := _get_path_uv(p2, path_half_width, cell_path_edges)
-
-	surface_tool.set_color(territory_color)
-	surface_tool.set_uv(uv0)
-	surface_tool.add_vertex(v0)
-	surface_tool.set_color(territory_color)
-	surface_tool.set_uv(uv1)
-	surface_tool.add_vertex(v1)
-	surface_tool.set_color(territory_color)
-	surface_tool.set_uv(uv2)
-	surface_tool.add_vertex(v2)
-
-
-## Returns UV where:
-## - UV.x = normalized distance from path (0 = center of path, 1 = edge of path, >1 = outside path)
-## - UV.y = world position for texture sampling (using x coord, scaled)
-static func _get_path_uv(
-	point: Vector2,
-	path_half_width: float,
-	cell_path_edges: Array[BoundaryExtractor.Edge]
-) -> Vector2:
-	var min_dist := INF
-	if not cell_path_edges.is_empty():
-		for edge in cell_path_edges:
-			var dist := GeometryUtils.point_to_segment_distance(point, edge.start, edge.end)
-			min_dist = minf(min_dist, dist)
-
-	# Normalize distance: 0 at path center, 1 at path edge
-	var normalized_dist := 1.0
-	if path_half_width > 0.0 and min_dist < INF:
-		normalized_dist = min_dist / path_half_width
-
-	# Use world position for texture coordinate (scaled down for reasonable tiling)
-	var world_uv := point.x * 0.02
-
-	return Vector2(normalized_dist, world_uv)
-
-
-static func _get_height(
-	point: Vector2,
-	noise: FastNoiseLite,
-	height_scale: float
-) -> float:
-	return noise.get_noise_2d(point.x, point.y) * height_scale
+	for p in [p0, p1, p2]:
+		var height := noise.get_noise_2d(p.x, p.y) * height_scale
+		surface_tool.set_color(color)
+		surface_tool.set_uv(p)  # World XZ for shader sampling
+		surface_tool.add_vertex(Vector3(p.x, height, p.y))
 
 
 static func build_fence_mesh(edges: Array[BoundaryExtractor.Edge], config: PreserveConfig) -> ArrayMesh:
@@ -139,31 +66,22 @@ static func build_fence_mesh(edges: Array[BoundaryExtractor.Edge], config: Prese
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	for edge in edges:
-		if edge.type != BoundaryExtractor.EdgeType.FENCE:
-			continue
-
-		_add_fence_segment(surface_tool, edge.start, edge.end, config.fence_height, config.fence_color)
+		if edge.type == BoundaryExtractor.EdgeType.FENCE:
+			_add_fence_segment(surface_tool, edge.start, edge.end, config.fence_height, config.fence_color)
 
 	surface_tool.generate_normals()
 	return surface_tool.commit()
 
 
 static func _add_fence_segment(surface_tool: SurfaceTool, start: Vector2, end: Vector2, height: float, color: Color) -> void:
-	var p0 := Vector3(start.x, -5.0, start.y)
-	var p1 := Vector3(start.x, height, start.y)
-	var p2 := Vector3(end.x, height, end.y)
-	var p3 := Vector3(end.x, -5.0, end.y)
+	var bottom_y := -5.0
+	var verts := [
+		Vector3(start.x, bottom_y, start.y),
+		Vector3(start.x, height, start.y),
+		Vector3(end.x, height, end.y),
+		Vector3(end.x, bottom_y, end.y),
+	]
 
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p0)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p1)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p2)
-
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p0)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p2)
-	surface_tool.set_color(color)
-	surface_tool.add_vertex(p3)
+	for idx in [0, 1, 2, 0, 2, 3]:
+		surface_tool.set_color(color)
+		surface_tool.add_vertex(verts[idx])

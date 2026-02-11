@@ -14,8 +14,8 @@ extends Resource
 @export var fence_color: Color = Color(0.4, 0.3, 0.2)
 
 @export_group("Paths")
-@export var path_width: float = 5.0
-@export var path_color: Color = Color(0.6, 0.5, 0.4)
+@export var path_texture_resolution: int = 512  ## Resolution of path distance texture
+@export var path_max_distance: float = 50.0  ## Max distance encoded in path texture
 
 @export_group("Terrain")
 @export var tessellation_edge_length: float = 40.0  ## Larger = chunkier N64-style triangles

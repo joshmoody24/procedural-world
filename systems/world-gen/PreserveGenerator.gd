@@ -15,6 +15,9 @@ class GenerationResult:
 	var edges: Array[BoundaryExtractor.Edge]
 	var fence_polygon: PackedVector2Array
 	var fence_mesh: ArrayMesh
+	var path_texture: ImageTexture
+	var bounds_min: Vector2
+	var bounds_max: Vector2
 	var used_seed: int
 
 
@@ -40,10 +43,26 @@ static func generate(config: PreserveConfig) -> GenerationResult:
 	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 
 	result.cells.assign(territories.map(func(territory: TerritoryCell) -> CellData:
-		var mesh := MeshBuilder.build_cell_mesh(territory, result.edges, config, noise)
+		var mesh := MeshBuilder.build_cell_mesh(territory, config, noise)
 		return CellData.new(territory, mesh)
 	))
 
 	result.fence_mesh = MeshBuilder.build_fence_mesh(result.edges, config)
+
+	# Compute bounds from fence polygon
+	result.bounds_min = Vector2(INF, INF)
+	result.bounds_max = Vector2(-INF, -INF)
+	for p in result.fence_polygon:
+		result.bounds_min = result.bounds_min.min(p)
+		result.bounds_max = result.bounds_max.max(p)
+
+	# Generate path texture for shader sampling
+	result.path_texture = PathTextureGenerator.generate(
+		result.edges,
+		result.bounds_min,
+		result.bounds_max,
+		config.path_texture_resolution,
+		config.path_max_distance
+	)
 
 	return result

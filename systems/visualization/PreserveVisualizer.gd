@@ -54,10 +54,12 @@ func regenerate() -> void:
 		push_error("PreserveVisualizer: No config assigned")
 		return
 
-	# Update shader parameters from config
-	_terrain_material.set_shader_parameter("path_color", config.path_color)
-
 	var result := PreserveGenerator.generate(config)
+
+	# Pass path texture and bounds to shader
+	_terrain_material.set_shader_parameter("path_texture", result.path_texture)
+	_terrain_material.set_shader_parameter("bounds_min", result.bounds_min)
+	_terrain_material.set_shader_parameter("bounds_max", result.bounds_max)
 
 	# Clear old cell meshes
 	for child in _terrain_container.get_children():
