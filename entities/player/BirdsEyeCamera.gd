@@ -2,7 +2,7 @@ class_name BirdsEyeCamera
 extends Node3D
 
 @export var fly_speed: float = 200.0
-@export var height: float = 1000
+@export var height: float = 1500
 
 var _camera: Camera3D
 
@@ -15,6 +15,14 @@ func _ready() -> void:
 	add_child(_camera)
 
 	position.y = height
+
+
+func _input(event: InputEvent) -> void:
+	if not _camera.current:
+		return
+
+	if event.is_action_pressed("ui_cancel"):
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
 func _process(delta: float) -> void:

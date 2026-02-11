@@ -3,13 +3,18 @@ extends RefCounted
 
 
 ## Create canonical edge key so (A,B) and (B,A) map to the same edge.
-## Uses reduced precision (%.1f) to handle floating point differences.
+## Snaps coordinates to grid to handle floating point differences.
 static func edge_key(p1: Vector2, p2: Vector2) -> String:
-	if p1.x > p2.x or (is_equal_approx(p1.x, p2.x) and p1.y > p2.y):
-		var temp := p1
-		p1 = p2
-		p2 = temp
-	return "%.1f,%.1f-%.1f,%.1f" % [p1.x, p1.y, p2.x, p2.y]
+	# Snap to 0.1 unit grid using floor to avoid boundary issues
+	var x1 := int(floor(p1.x * 10.0))
+	var y1 := int(floor(p1.y * 10.0))
+	var x2 := int(floor(p2.x * 10.0))
+	var y2 := int(floor(p2.y * 10.0))
+
+	# Canonical order
+	if x1 > x2 or (x1 == x2 and y1 > y2):
+		return "%d,%d-%d,%d" % [x2, y2, x1, y1]
+	return "%d,%d-%d,%d" % [x1, y1, x2, y2]
 
 
 ## Create canonical vertex key with reduced precision for floating point tolerance.

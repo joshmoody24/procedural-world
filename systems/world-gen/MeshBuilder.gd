@@ -12,21 +12,36 @@ static func build_cell_mesh(
 	if polygon.size() < 3:
 		return null
 
-	var surface_tool := SurfaceTool.new()
-	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-
 	var boundary_points := _subdivide_polygon(polygon, config.tessellation_edge_length)
 
-	# Fan triangulation from centroid
+	# Compute centroid
 	var center := Vector2.ZERO
 	for p in boundary_points:
 		center += p
 	center /= boundary_points.size()
 
-	for i in boundary_points.size():
-		var p0 := boundary_points[i]
-		var p1 := boundary_points[(i + 1) % boundary_points.size()]
-		_add_triangle(surface_tool, center, p0, p1, cell.type.color, noise, config.height_scale)
+	# Check if centroid is inside polygon (for concave polygons it might not be)
+	var center_inside := Geometry2D.is_point_in_polygon(center, polygon)
+
+	var surface_tool := SurfaceTool.new()
+	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+
+	if center_inside:
+		# Fan triangulation from centroid (works when centroid is inside)
+		for i in boundary_points.size():
+			var p0 := boundary_points[i]
+			var p1 := boundary_points[(i + 1) % boundary_points.size()]
+			_add_triangle(surface_tool, center, p0, p1, cell.type.color, noise, config.height_scale)
+	else:
+		# Ear clipping for severely concave polygons
+		var indices := Geometry2D.triangulate_polygon(boundary_points)
+		if indices.is_empty():
+			return null
+		for i in range(0, indices.size(), 3):
+			var p0 := boundary_points[indices[i]]
+			var p1 := boundary_points[indices[i + 1]]
+			var p2 := boundary_points[indices[i + 2]]
+			_add_triangle(surface_tool, p0, p1, p2, cell.type.color, noise, config.height_scale)
 
 	surface_tool.generate_normals()
 	return surface_tool.commit()

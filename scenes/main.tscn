@@ -47,7 +47,6 @@ text = "Seed:"
 [node name="SeedInput" type="SpinBox" parent="UI/VBoxContainer" unique_id=1543761845]
 layout_mode = 2
 max_value = 999999.0
-value = 12345.0
 
 [node name="RegenerateSeededButton" type="Button" parent="UI/VBoxContainer" unique_id=1352326824]
 layout_mode = 2

@@ -61,9 +61,9 @@ func regenerate() -> void:
 	_terrain_material.set_shader_parameter("bounds_min", result.bounds_min)
 	_terrain_material.set_shader_parameter("bounds_max", result.bounds_max)
 
-	# Clear old cell meshes
+	# Clear old cell meshes (use free() not queue_free() so they're gone before collision update)
 	for child in _terrain_container.get_children():
-		child.queue_free()
+		child.free()
 
 	# Add new cell meshes
 	for i in result.cells.size():

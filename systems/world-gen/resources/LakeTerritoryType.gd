@@ -21,7 +21,7 @@ func apply_to_cell(mesh_instance: MeshInstance3D, cell: TerritoryCell, _config: 
 		return
 
 	# Modify terrain mesh to create depression
-	var modified_mesh := _apply_depression(mesh, depression_polygon)
+	var modified_mesh := _apply_depression(mesh, depression_polygon, cell.polygon)
 	if modified_mesh:
 		mesh_instance.mesh = modified_mesh
 
@@ -31,7 +31,7 @@ func apply_to_cell(mesh_instance: MeshInstance3D, cell: TerritoryCell, _config: 
 		mesh_instance.add_child(water_mesh_instance)
 
 
-func _apply_depression(mesh: ArrayMesh, depression_polygon: PackedVector2Array) -> ArrayMesh:
+func _apply_depression(mesh: ArrayMesh, depression_polygon: PackedVector2Array, cell_polygon: PackedVector2Array) -> ArrayMesh:
 	if mesh.get_surface_count() == 0:
 		return null
 
@@ -41,7 +41,7 @@ func _apply_depression(mesh: ArrayMesh, depression_polygon: PackedVector2Array) 
 	var colors: PackedColorArray = arrays[Mesh.ARRAY_COLOR]
 	var uvs: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
 
-	# Modify vertices inside the depression polygon
+	# Modify vertices inside the depression polygon (but also verify they're inside cell boundary)
 	var new_vertices := PackedVector3Array()
 	new_vertices.resize(vertices.size())
 
@@ -49,7 +49,12 @@ func _apply_depression(mesh: ArrayMesh, depression_polygon: PackedVector2Array) 
 		var v := vertices[i]
 		var point_2d := Vector2(v.x, v.z)
 
-		if GeometryUtils.point_in_or_on_polygon(point_2d, depression_polygon, 0.01):
+		# Only lower if inside depression AND well inside cell boundary (not near edges)
+		var in_depression := Geometry2D.is_point_in_polygon(point_2d, depression_polygon)
+		var dist_to_cell_edge := _distance_to_polygon_boundary(point_2d, cell_polygon)
+		var safe_from_edge := dist_to_cell_edge > 1.0  # At least 1m from cell boundary
+
+		if in_depression and safe_from_edge:
 			new_vertices[i] = Vector3(v.x, v.y + depth_offset, v.z)
 		else:
 			new_vertices[i] = v
@@ -76,30 +81,26 @@ func _create_water_surface(polygon: PackedVector2Array, terrain_mesh: ArrayMesh)
 	var min_height := _get_min_boundary_height(polygon, terrain_mesh)
 	var water_height := min_height + surface_offset
 
+	# Triangulate polygon (handles concave polygons correctly)
+	var indices := Geometry2D.triangulate_polygon(polygon)
+	if indices.is_empty():
+		return null
+
 	# Build water mesh
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	# Fan triangulation from center
-	var center := Vector2.ZERO
-	for p in polygon:
-		center += p
-	center /= polygon.size()
-
-	for i in polygon.size():
-		var p0 := polygon[i]
-		var p1 := polygon[(i + 1) % polygon.size()]
-
-		var v_center := Vector3(center.x, water_height, center.y)
-		var v0 := Vector3(p0.x, water_height, p0.y)
-		var v1 := Vector3(p1.x, water_height, p1.y)
+	for i in range(0, indices.size(), 3):
+		var p0 := polygon[indices[i]]
+		var p1 := polygon[indices[i + 1]]
+		var p2 := polygon[indices[i + 2]]
 
 		surface_tool.set_color(water_color)
-		surface_tool.add_vertex(v_center)
+		surface_tool.add_vertex(Vector3(p0.x, water_height, p0.y))
 		surface_tool.set_color(water_color)
-		surface_tool.add_vertex(v0)
+		surface_tool.add_vertex(Vector3(p1.x, water_height, p1.y))
 		surface_tool.set_color(water_color)
-		surface_tool.add_vertex(v1)
+		surface_tool.add_vertex(Vector3(p2.x, water_height, p2.y))
 
 	surface_tool.generate_normals()
 

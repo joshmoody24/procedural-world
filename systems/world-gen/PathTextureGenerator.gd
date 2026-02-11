@@ -9,8 +9,8 @@ static func generate(
 	edges: Array[BoundaryExtractor.Edge],
 	bounds_min: Vector2,
 	bounds_max: Vector2,
-	resolution: int = 512,
-	max_distance: float = 50.0
+	resolution: int,
+	max_distance: float
 ) -> ImageTexture:
 	var path_edges := edges.filter(func(e): return e.type == BoundaryExtractor.EdgeType.PATH)
 	if path_edges.is_empty():

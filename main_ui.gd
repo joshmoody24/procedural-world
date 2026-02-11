@@ -25,6 +25,7 @@ func _ready() -> void:
 func _on_regenerate_random() -> void:
 	visualizer.config.generation_seed = 0
 	visualizer.regenerate()
+	seed_input.value = 0  # Clear the seed input for fresh generation
 	_reset_player_position()
 
 
