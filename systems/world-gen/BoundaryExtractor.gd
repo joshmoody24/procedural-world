@@ -7,103 +7,58 @@ class Edge:
 	var start: Vector2
 	var end: Vector2
 	var type: EdgeType
-	var cell_a_idx: int  # -1 for fence edges
-	var cell_b_idx: int  # -1 for fence edges
-	var territory_a: TerritoryType  # May be null for fence edges
-	var territory_b: TerritoryType  # May be null for fence edges
+	var cell_a: TerritoryCell  # null for fence edges on the outside
+	var cell_b: TerritoryCell  # null for fence edges
 
 	func _init(
 		p_start: Vector2,
 		p_end: Vector2,
 		p_type: EdgeType,
-		p_cell_a: int,
-		p_cell_b: int,
-		p_type_a: TerritoryType,
-		p_type_b: TerritoryType
+		p_cell_a: TerritoryCell,
+		p_cell_b: TerritoryCell
 	) -> void:
 		start = p_start
 		end = p_end
 		type = p_type
-		cell_a_idx = p_cell_a
-		cell_b_idx = p_cell_b
-		territory_a = p_type_a
-		territory_b = p_type_b
+		cell_a = p_cell_a
+		cell_b = p_cell_b
 
 
-class _EdgeInfo:
-	var start: Vector2
-	var end: Vector2
-	var cell_idx: int
-	var territory: TerritoryType
+static func extract_boundaries(cells: Array[TerritoryCell]) -> Array[Edge]:
+	# key -> { start, end, cells[] }
+	var edge_map: Dictionary[String, Dictionary] = {}
 
-	func _init(p_start: Vector2, p_end: Vector2, p_cell_idx: int, p_territory: TerritoryType) -> void:
-		start = p_start
-		end = p_end
-		cell_idx = p_cell_idx
-		territory = p_territory
-
-	func get_key() -> String:
-		return GeometryUtils.edge_key(start, end)
-
-
-static func extract_boundaries(cells: Array[VoronoiSolver.TerritoryCell]) -> Array[Edge]:
-	# Collect all edges with their owning cells
-	var edge_map := {}  # key -> Array[_EdgeInfo]
-
-	for cell_idx in cells.size():
-		var cell := cells[cell_idx]
-		var polygon := cell.polygon
-		for i in polygon.size():
-			var start := polygon[i]
-			var end := polygon[(i + 1) % polygon.size()]
-			var edge_info := _EdgeInfo.new(start, end, cell_idx, cell.type)
-			var key := edge_info.get_key()
+	for cell in cells:
+		for i in cell.polygon.size():
+			var start := cell.polygon[i]
+			var end := cell.polygon[(i + 1) % cell.polygon.size()]
+			var key := GeometryUtils.edge_key(start, end)
 
 			if not edge_map.has(key):
-				edge_map[key] = []
-			edge_map[key].append(edge_info)
+				edge_map[key] = { "start": start, "end": end, "cells": [] }
+			edge_map[key]["cells"].append(cell)
 
-	# Process edges: shared edges become paths, unique edges are fence
+	# Build edges and track fence-adjacent cells
 	var edges: Array[Edge] = []
-
-	# Track which cells touch the fence
 	var fence_adjacent_cells := {}
 
-	for key in edge_map:
-		var edge_infos: Array = edge_map[key]
+	for data in edge_map.values():
+		var edge_cells: Array = data["cells"]
 
-		if edge_infos.size() == 1:
-			# Unique edge = fence boundary
-			var info: _EdgeInfo = edge_infos[0]
-			fence_adjacent_cells[info.cell_idx] = true
-			edges.append(Edge.new(
-				info.start,
-				info.end,
-				EdgeType.FENCE,
-				info.cell_idx,
-				-1,
-				info.territory,
-				null
-			))
-		elif edge_infos.size() == 2:
-			# Shared edge = internal path between two territories
-			var info_a: _EdgeInfo = edge_infos[0]
-			var info_b: _EdgeInfo = edge_infos[1]
-			edges.append(Edge.new(
-				info_a.start,
-				info_a.end,
-				EdgeType.PATH,
-				info_a.cell_idx,
-				info_b.cell_idx,
-				info_a.territory,
-				info_b.territory
-			))
-		# edges.size() > 2 would be weird, ignore
+		if edge_cells.size() == 1:
+			# unique edge = fence boundary
+			fence_adjacent_cells[edge_cells[0].get_instance_id()] = true
+			edges.append(Edge.new(data["start"], data["end"], EdgeType.FENCE, edge_cells[0], null))
+		elif edge_cells.size() == 2:
+			# shared edge = path between two cells
+			edges.append(Edge.new(data["start"], data["end"], EdgeType.PATH, edge_cells[0], edge_cells[1]))
 
-	# Downgrade PATH edges where both cells touch fence
+	# downgrade PATH edges where both cells touch fence
 	for edge in edges:
 		if edge.type == EdgeType.PATH:
-			if fence_adjacent_cells.has(edge.cell_a_idx) and fence_adjacent_cells.has(edge.cell_b_idx):
+			var a_touches := fence_adjacent_cells.has(edge.cell_a.get_instance_id())
+			var b_touches := fence_adjacent_cells.has(edge.cell_b.get_instance_id())
+			if a_touches and b_touches:
 				edge.type = EdgeType.BOUNDARY_ONLY
 
 	return edges

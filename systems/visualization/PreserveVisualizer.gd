@@ -64,18 +64,17 @@ func regenerate() -> void:
 		child.queue_free()
 
 	# Add new cell meshes
-	for i in result.cell_meshes.size():
-		var cell := result.cells[i]
-		var cell_mesh := result.cell_meshes[i]
-		if cell_mesh != null:
+	for i in result.cells.size():
+		var cell_data := result.cells[i]
+		if cell_data.mesh != null:
 			var mesh_instance := MeshInstance3D.new()
 			mesh_instance.name = "CellMesh_%d" % i
-			mesh_instance.mesh = cell_mesh
+			mesh_instance.mesh = cell_data.mesh
 			mesh_instance.material_override = _terrain_material
 			_terrain_container.add_child(mesh_instance)
 
 			# Let territory type customize its cell
-			cell.type.apply_to_cell(mesh_instance, cell, config)
+			cell_data.territory.type.apply_to_cell(mesh_instance, cell_data.territory, config)
 
 	_fence_mesh_instance.mesh = result.fence_mesh
 

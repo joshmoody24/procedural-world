@@ -7,6 +7,11 @@ class PlacementContext:
 	var rng: RandomNumberGenerator
 	var existing_points: Array  # Array[TerritoryPoint]
 
+	func _init(p_fence_polygon: PackedVector2Array, p_rng: RandomNumberGenerator, p_existing_points: Array) -> void:
+		fence_polygon = p_fence_polygon
+		rng = p_rng
+		existing_points = p_existing_points
+
 @export var id: StringName = &"unnamed"
 @export var display_name: String = "Unnamed Territory"
 @export var color: Color = Color.WHITE
@@ -24,7 +29,7 @@ class PlacementContext:
 
 
 ## Called after the cell's mesh instance is created. Subclasses override to customize.
-func apply_to_cell(_mesh_instance: MeshInstance3D, _cell: VoronoiSolver.TerritoryCell, _config: PreserveConfig) -> void:
+func apply_to_cell(_mesh_instance: MeshInstance3D, _cell: TerritoryCell, _config: PreserveConfig) -> void:
 	pass
 
 

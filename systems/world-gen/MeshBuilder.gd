@@ -4,8 +4,7 @@ extends RefCounted
 
 ## Build a single cell mesh with vertex colors and path distance in UV
 static func build_cell_mesh(
-	cell: VoronoiSolver.TerritoryCell,
-	cell_idx: int,
+	cell: TerritoryCell,
 	edges: Array[BoundaryExtractor.Edge],
 	config: PreserveConfig,
 	noise: FastNoiseLite
@@ -18,20 +17,14 @@ static func build_cell_mesh(
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
 	var territory_color := cell.type.color
-	var path_half_width := config.path_width * 0.5
+	var path_half_width := config.path_width / 2.0
 
-	# Get path edges that touch this cell
-	var cell_path_edges: Array[BoundaryExtractor.Edge] = []
-	for edge in edges:
-		if edge.type == BoundaryExtractor.EdgeType.PATH:
-			if edge.cell_a_idx == cell_idx or edge.cell_b_idx == cell_idx:
-				cell_path_edges.append(edge)
+	var cell_path_edges := edges.filter(func(edge: BoundaryExtractor.Edge) -> bool:
+		return edge.type == BoundaryExtractor.EdgeType.PATH and (edge.cell_a == cell or edge.cell_b == cell)
+	)
 
 	# Build boundary points with subdivision
 	var boundary_points := _build_boundary_points_simple(polygon, config.tessellation_edge_length)
-
-	if boundary_points.size() < 3:
-		return null
 
 	# Compute centroid for fan triangulation
 	var center := Vector2.ZERO
@@ -66,7 +59,7 @@ static func _build_boundary_points_simple(polygon: PackedVector2Array, edge_leng
 		var p0 := polygon[i]
 		var p1 := polygon[(i + 1) % polygon.size()]
 
-		# Subdivide edge
+		# subdivide edge
 		var seg_length := p0.distance_to(p1)
 		var num_subdivisions := maxi(1, int(seg_length / edge_length))
 

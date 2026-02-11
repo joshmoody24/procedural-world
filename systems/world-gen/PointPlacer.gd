@@ -11,25 +11,28 @@ class TerritoryPoint:
 
 
 static func generate_fence_polygon(config: PreserveConfig, rng: RandomNumberGenerator) -> PackedVector2Array:
-	var points := PackedVector2Array()
 	var angle_step := TAU / config.fence_point_count
 
-	for i in config.fence_point_count:
+	var arr: Array = range(config.fence_point_count).map(func(i: int) -> Vector2:
 		var angle := i * angle_step
-		# Add irregularity to radius
 		var radius_variation := rng.randf_range(-config.fence_irregularity, config.fence_irregularity)
-		var radius := config.preserve_radius * (1.0 + radius_variation * 0.3)
-		points.append(Vector2(cos(angle), sin(angle)) * radius)
+		var radius := config.preserve_radius * (1.0 + radius_variation / 2.0)
+		return Vector2(cos(angle), sin(angle)) * radius
+	)
 
-	return points
+	return PackedVector2Array(arr)
 
 
 static func place_points(config: PreserveConfig, fence_polygon: PackedVector2Array, rng: RandomNumberGenerator) -> Array[TerritoryPoint]:
 	var points: Array[TerritoryPoint] = []
 
-	for territory_type in config.territory_types:
+	for territory_type in ArrayUtils.to_sorted(
+		config.territory_types,
+		func(a: TerritoryType, b: TerritoryType) -> bool: return a.placement_count < b.placement_count  # place the rarest types first
+	):
 		for i in territory_type.placement_count:
-			var point := _try_place_point(territory_type, points, config, fence_polygon, rng)
+			var context := TerritoryType.PlacementContext.new(fence_polygon, rng, points)
+			var point := _try_place_point(territory_type, context, config)
 			if point:
 				points.append(point)
 			else:
@@ -40,20 +43,14 @@ static func place_points(config: PreserveConfig, fence_polygon: PackedVector2Arr
 
 static func _try_place_point(
 	territory_type: TerritoryType,
-	existing_points: Array[TerritoryPoint],
+	context: TerritoryType.PlacementContext,
 	config: PreserveConfig,
-	fence_polygon: PackedVector2Array,
-	rng: RandomNumberGenerator
 ) -> TerritoryPoint:
-	var context := TerritoryType.PlacementContext.new()
-	context.fence_polygon = fence_polygon
-	context.rng = rng
-	context.existing_points = existing_points
 
 	for attempt in config.max_placement_attempts:
 		var candidate := territory_type.generate_candidate_position(context)
 
-		if _is_valid_placement(candidate, territory_type, existing_points, config):
+		if _is_valid_placement(candidate, territory_type, context.existing_points, config):
 			return TerritoryPoint.new(candidate, territory_type)
 
 	return null
@@ -65,29 +62,22 @@ static func _is_valid_placement(
 	existing_points: Array[TerritoryPoint],
 	config: PreserveConfig
 ) -> bool:
-	# Check exclusion radius against all existing points
-	for existing in existing_points:
+	var violates_exclusion := existing_points.any(func(existing: TerritoryPoint) -> bool:
 		var dist := candidate.distance_to(existing.position)
 		var min_dist := territory_type.exclusion_radius + existing.type.exclusion_radius
-		if dist < min_dist:
-			return false
+		return dist < min_dist
+	)
+	if violates_exclusion: return false
 
-	# Check distance constraints
-	for constraint in config.distance_constraints:
-		var min_distance := constraint.min_distance_ratio * config.preserve_radius
+	var violates_constraint := config.distance_constraints.any(func(constraint) -> bool:
+		var min_distance: float = constraint.min_distance_ratio * config.preserve_radius
+		return existing_points.any(func(existing: TerritoryPoint) -> bool:
+			var dominated: bool = (
+				(territory_type == constraint.type_a and existing.type == constraint.type_b) or
+				(territory_type == constraint.type_b and existing.type == constraint.type_a)
+			)
+			return dominated and candidate.distance_to(existing.position) < min_distance
+		)
+	)
 
-		for existing in existing_points:
-			var dominated_by_constraint := false
-
-			# Check if this constraint applies to this pair
-			if territory_type == constraint.type_a and existing.type == constraint.type_b:
-				dominated_by_constraint = true
-			elif territory_type == constraint.type_b and existing.type == constraint.type_a:
-				dominated_by_constraint = true
-
-			if dominated_by_constraint:
-				var dist := candidate.distance_to(existing.position)
-				if dist < min_distance:
-					return false
-
-	return true
+	return not violates_constraint

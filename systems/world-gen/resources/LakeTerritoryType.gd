@@ -9,7 +9,7 @@ extends TerritoryType
 @export var smooth_iterations: int = 2
 
 
-func apply_to_cell(mesh_instance: MeshInstance3D, cell: VoronoiSolver.TerritoryCell, _config: PreserveConfig) -> void:
+func apply_to_cell(mesh_instance: MeshInstance3D, cell: TerritoryCell, _config: PreserveConfig) -> void:
 	var mesh := mesh_instance.mesh as ArrayMesh
 	if mesh == null:
 		return
