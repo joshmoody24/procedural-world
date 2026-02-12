@@ -7,12 +7,13 @@
 [ext_resource type="Resource" uid="uid://cabykj2b7hujh" path="res://presets/lake.tres" id="4"]
 [ext_resource type="Resource" uid="uid://dprfiohl3fkng" path="res://presets/forest.tres" id="5"]
 [ext_resource type="Script" uid="uid://bkjm1tjd1pl8a" path="res://systems/world-gen/resources/TerritoryType.gd" id="5_1sq0b"]
+[ext_resource type="Resource" path="res://presets/plateau.tres" id="5_plat"]
 [ext_resource type="Resource" uid="uid://dgxdm0njkmj8l" path="res://presets/wendigo_yard_constraint.tres" id="6"]
 [ext_resource type="Resource" uid="uid://bknc0mr8v7ul1" path="res://presets/lake_yard_constraint.tres" id="7"]
 
 [resource]
 script = ExtResource("1")
 preserve_radius = 1000.0
-territory_types = Array[ExtResource("5_1sq0b")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5")])
+territory_types = Array[ExtResource("5_1sq0b")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("5_plat")])
 distance_constraints = Array[ExtResource("1_f6ys5")]([ExtResource("6"), ExtResource("7")])
 path_texture_resolution = 256

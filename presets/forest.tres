@@ -1,9 +1,12 @@
-[gd_resource type="Resource" script_class="TerritoryType" format=3 uid="uid://dprfiohl3fkng"]
+[gd_resource type="Resource" script_class="ForestTerritoryType" format=3 uid="uid://dprfiohl3fkng"]
 
-[ext_resource type="Script" uid="uid://bkjm1tjd1pl8a" path="res://systems/world-gen/resources/TerritoryType.gd" id="1"]
+[ext_resource type="Script" uid="uid://w01n03awsh1h" path="res://systems/world-gen/resources/ForestTerritoryType.gd" id="1"]
+[ext_resource type="Resource" path="res://presets/tree_species_default.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
+tree_species = ExtResource("2")
+edge_avoidance = 5.0
 id = &"forest"
 display_name = "Forest"
 color = Color(0.15, 0.4, 0.2, 1)
