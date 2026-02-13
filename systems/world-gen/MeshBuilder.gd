@@ -76,25 +76,60 @@ static func _add_triangle(
 		surface_tool.add_vertex(Vector3(p.x, height, p.y))
 
 
-static func build_fence_mesh(edges: Array[BoundaryExtractor.Edge], config: PreserveConfig) -> ArrayMesh:
+static func build_fence_mesh_from_terrain(
+	edges: Array[BoundaryExtractor.Edge],
+	config: PreserveConfig,
+	terrain_verts: PackedVector3Array
+) -> ArrayMesh:
+	var fence_edges := edges.filter(func(e): return e.type == BoundaryExtractor.EdgeType.FENCE)
+	if fence_edges.is_empty():
+		return null
+
 	var surface_tool := SurfaceTool.new()
 	surface_tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 
-	for edge in edges:
-		if edge.type == BoundaryExtractor.EdgeType.FENCE:
-			_add_fence_segment(surface_tool, edge.start, edge.end, config.fence_height, config.fence_color)
+	for edge in fence_edges:
+		# Find terrain vertices nearest to edge endpoints and use their heights
+		var start_height := _find_nearest_terrain_height(terrain_verts, edge.start)
+		var end_height := _find_nearest_terrain_height(terrain_verts, edge.end)
+
+		_add_fence_segment_at_heights(
+			surface_tool,
+			edge.start, edge.end,
+			start_height, end_height,
+			config.fence_height, config.fence_color
+		)
 
 	surface_tool.generate_normals()
 	return surface_tool.commit()
 
 
-static func _add_fence_segment(surface_tool: SurfaceTool, start: Vector2, end: Vector2, height: float, color: Color) -> void:
-	var bottom_y := -5.0
+static func _find_nearest_terrain_height(verts: PackedVector3Array, pos: Vector2) -> float:
+	var best_height := 0.0
+	var best_dist_sq := INF
+	for v in verts:
+		var xz := Vector2(v.x, v.z)
+		var dist_sq := xz.distance_squared_to(pos)
+		if dist_sq < best_dist_sq:
+			best_dist_sq = dist_sq
+			best_height = v.y
+	return best_height
+
+
+static func _add_fence_segment_at_heights(
+	surface_tool: SurfaceTool,
+	start: Vector2,
+	end: Vector2,
+	start_ground: float,
+	end_ground: float,
+	height: float,
+	color: Color
+) -> void:
 	var verts := [
-		Vector3(start.x, bottom_y, start.y),
-		Vector3(start.x, height, start.y),
-		Vector3(end.x, height, end.y),
-		Vector3(end.x, bottom_y, end.y),
+		Vector3(start.x, start_ground, start.y),
+		Vector3(start.x, start_ground + height, start.y),
+		Vector3(end.x, end_ground + height, end.y),
+		Vector3(end.x, end_ground, end.y),
 	]
 
 	for idx in [0, 1, 2, 0, 2, 3]:

@@ -4,7 +4,8 @@
 
 [resource]
 script = ExtResource("1")
-depth_offset = -40.0
+depth_offset = -80.0
+shore_width = 2.0
 id = &"lake"
 display_name = "Lake"
 color = Color(0.1859631, 0.25192213, 0.12837145, 1)

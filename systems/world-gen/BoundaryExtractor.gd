@@ -7,8 +7,8 @@ class Edge:
 	var start: Vector2
 	var end: Vector2
 	var type: EdgeType
-	var cell_a: TerritoryCell  # null for fence edges on the outside
-	var cell_b: TerritoryCell  # null for fence edges
+	var cell_a: TerritoryCell
+	var cell_b: TerritoryCell
 
 	func _init(
 		p_start: Vector2,
@@ -24,8 +24,7 @@ class Edge:
 		cell_b = p_cell_b
 
 
-static func extract_boundaries(cells: Array[TerritoryCell]) -> Array[Edge]:
-	# key -> { start, end, cells[] }
+static func extract_boundaries(cells: Array[TerritoryCell], boundary_type: TerritoryType) -> Array[Edge]:
 	var edge_map: Dictionary[String, Dictionary] = {}
 
 	for cell in cells:
@@ -38,27 +37,26 @@ static func extract_boundaries(cells: Array[TerritoryCell]) -> Array[Edge]:
 				edge_map[key] = { "start": start, "end": end, "cells": [] }
 			edge_map[key]["cells"].append(cell)
 
-	# Build edges and track fence-adjacent cells
 	var edges: Array[Edge] = []
-	var fence_adjacent_cells := {}
 
 	for data in edge_map.values():
 		var edge_cells: Array = data["cells"]
 
 		if edge_cells.size() == 1:
-			# unique edge = fence boundary
-			fence_adjacent_cells[edge_cells[0].get_instance_id()] = true
-			edges.append(Edge.new(data["start"], data["end"], EdgeType.FENCE, edge_cells[0], null))
+			# World boundary edge (on the square) — not visible
+			edges.append(Edge.new(data["start"], data["end"], EdgeType.BOUNDARY_ONLY, edge_cells[0], null))
 		elif edge_cells.size() == 2:
-			# shared edge = path between two cells
-			edges.append(Edge.new(data["start"], data["end"], EdgeType.PATH, edge_cells[0], edge_cells[1]))
+			var a_is_boundary: bool = edge_cells[0].type == boundary_type
+			var b_is_boundary: bool = edge_cells[1].type == boundary_type
 
-	# downgrade PATH edges where both cells touch fence
-	for edge in edges:
-		if edge.type == EdgeType.PATH:
-			var a_touches := fence_adjacent_cells.has(edge.cell_a.get_instance_id())
-			var b_touches := fence_adjacent_cells.has(edge.cell_b.get_instance_id())
-			if a_touches and b_touches:
-				edge.type = EdgeType.BOUNDARY_ONLY
+			if a_is_boundary != b_is_boundary:
+				# One boundary, one interior = FENCE
+				edges.append(Edge.new(data["start"], data["end"], EdgeType.FENCE, edge_cells[0], edge_cells[1]))
+			elif a_is_boundary and b_is_boundary:
+				# Both boundary = not visible
+				edges.append(Edge.new(data["start"], data["end"], EdgeType.BOUNDARY_ONLY, edge_cells[0], edge_cells[1]))
+			else:
+				# Neither boundary = PATH
+				edges.append(Edge.new(data["start"], data["end"], EdgeType.PATH, edge_cells[0], edge_cells[1]))
 
 	return edges

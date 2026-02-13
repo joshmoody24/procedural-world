@@ -10,10 +10,17 @@
 [ext_resource type="Resource" path="res://presets/plateau.tres" id="5_plat"]
 [ext_resource type="Resource" uid="uid://dgxdm0njkmj8l" path="res://presets/wendigo_yard_constraint.tres" id="6"]
 [ext_resource type="Resource" uid="uid://bknc0mr8v7ul1" path="res://presets/lake_yard_constraint.tres" id="7"]
+[ext_resource type="Resource" path="res://presets/boundary.tres" id="8_bound"]
 
 [resource]
 script = ExtResource("1")
 preserve_radius = 1000.0
 territory_types = Array[ExtResource("5_1sq0b")]([ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("5_plat")])
 distance_constraints = Array[ExtResource("1_f6ys5")]([ExtResource("6"), ExtResource("7")])
+world_half_size = 2000.0
+boundary_type = ExtResource("8_bound")
+boundary_point_count = 20
 path_texture_resolution = 256
+tessellation_edge_length = 80.0
+height_scale = 15.0
+height_frequency = 0.005

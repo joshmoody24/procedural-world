@@ -10,33 +10,39 @@ class TerritoryPoint:
 		type = p_type
 
 
-static func generate_fence_polygon(config: PreserveConfig, rng: RandomNumberGenerator) -> PackedVector2Array:
-	var angle_step := TAU / config.fence_point_count
-
-	var arr: Array = range(config.fence_point_count).map(func(i: int) -> Vector2:
+static func generate_preserve_circle(radius: float, point_count: int = 32) -> PackedVector2Array:
+	var angle_step := TAU / point_count
+	var arr: Array = range(point_count).map(func(i: int) -> Vector2:
 		var angle := i * angle_step
-		var radius_variation := rng.randf_range(-config.fence_irregularity, config.fence_irregularity)
-		var radius := config.preserve_radius * (1.0 + radius_variation / 2.0)
 		return Vector2(cos(angle), sin(angle)) * radius
 	)
-
 	return PackedVector2Array(arr)
 
 
-static func place_points(config: PreserveConfig, fence_polygon: PackedVector2Array, rng: RandomNumberGenerator) -> Array[TerritoryPoint]:
+static func place_points(config: PreserveConfig, preserve_circle: PackedVector2Array, rng: RandomNumberGenerator) -> Array[TerritoryPoint]:
 	var points: Array[TerritoryPoint] = []
 
+	# Place interior territory types (rarest first for best spacing)
 	for territory_type in ArrayUtils.to_sorted(
 		config.territory_types,
-		func(a: TerritoryType, b: TerritoryType) -> bool: return a.placement_count < b.placement_count  # place the rarest types first
+		func(a: TerritoryType, b: TerritoryType) -> bool: return a.placement_count < b.placement_count
 	):
 		for i in territory_type.placement_count:
-			var context := TerritoryType.PlacementContext.new(fence_polygon, rng, points)
+			var context := TerritoryType.PlacementContext.new(preserve_circle, rng, points)
 			var point := _try_place_point(territory_type, context, config)
 			if point:
 				points.append(point)
 			else:
 				push_warning("Failed to place point for territory: %s" % territory_type.display_name)
+
+	# Place boundary ring points outside the preserve circle
+	if config.boundary_type:
+		var boundary_radius := config.preserve_radius * 1.3
+		var angle_step := TAU / config.boundary_point_count
+		for i in config.boundary_point_count:
+			var angle := i * angle_step + rng.randf_range(-angle_step * 0.3, angle_step * 0.3)
+			var pos := Vector2(cos(angle), sin(angle)) * boundary_radius
+			points.append(TerritoryPoint.new(pos, config.boundary_type))
 
 	return points
 

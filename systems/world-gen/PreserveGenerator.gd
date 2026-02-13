@@ -13,7 +13,6 @@ class CellData:
 class GenerationResult:
 	var cells: Array[CellData]
 	var edges: Array[BoundaryExtractor.Edge]
-	var fence_polygon: PackedVector2Array
 	var fence_mesh: ArrayMesh
 	var path_texture: ImageTexture
 	var bounds_min: Vector2
@@ -24,7 +23,7 @@ class GenerationResult:
 static func generate(config: PreserveConfig) -> GenerationResult:
 	var result := GenerationResult.new()
 
-	# initialize RNG
+	# Initialize RNG
 	var rng := RandomNumberGenerator.new()
 	if config.generation_seed == 0:
 		rng.randomize()
@@ -32,10 +31,18 @@ static func generate(config: PreserveConfig) -> GenerationResult:
 		rng.seed = config.generation_seed
 	result.used_seed = rng.seed
 
-	result.fence_polygon = PointPlacer.generate_fence_polygon(config, rng)
-	var points := PointPlacer.place_points(config, result.fence_polygon, rng)
-	var territories := VoronoiSolver.compute_cells(points, result.fence_polygon)
-	result.edges = BoundaryExtractor.extract_boundaries(territories)
+	# Build square world boundary
+	var s := config.world_half_size
+	var square_polygon := PackedVector2Array([
+		Vector2(-s, -s), Vector2(s, -s), Vector2(s, s), Vector2(-s, s)
+	])
+
+	# Build preserve circle for interior placement
+	var preserve_circle := PointPlacer.generate_preserve_circle(config.preserve_radius)
+
+	var points := PointPlacer.place_points(config, preserve_circle, rng)
+	var territories := VoronoiSolver.compute_cells(points, square_polygon)
+	result.edges = BoundaryExtractor.extract_boundaries(territories, config.boundary_type)
 
 	var noise := FastNoiseLite.new()
 	noise.seed = config.generation_seed
@@ -47,12 +54,10 @@ static func generate(config: PreserveConfig) -> GenerationResult:
 		return CellData.new(territory, mesh)
 	))
 
-	result.fence_mesh = MeshBuilder.build_fence_mesh(result.edges, config)
-
-	# Compute bounds from fence polygon
+	# Compute bounds from preserve circle (path texture only needs to cover interior)
 	result.bounds_min = Vector2(INF, INF)
 	result.bounds_max = Vector2(-INF, -INF)
-	for p in result.fence_polygon:
+	for p in preserve_circle:
 		result.bounds_min = result.bounds_min.min(p)
 		result.bounds_max = result.bounds_max.max(p)
 

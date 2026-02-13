@@ -65,7 +65,9 @@ func regenerate() -> void:
 	for child in _terrain_container.get_children():
 		child.free()
 
-	# Add new cell meshes
+	# Add new cell meshes and track interior mesh instances for fence height sampling
+	var interior_mesh_instances: Array[MeshInstance3D] = []
+
 	for i in result.cells.size():
 		var cell_data := result.cells[i]
 		if cell_data.mesh != null:
@@ -78,7 +80,21 @@ func regenerate() -> void:
 			# Let territory type customize its cell
 			cell_data.territory.type.apply_to_cell(mesh_instance, cell_data.territory, config)
 
-	_fence_mesh_instance.mesh = result.fence_mesh
+			if cell_data.territory.type != config.boundary_type:
+				interior_mesh_instances.append(mesh_instance)
+
+	# Rebuild fence mesh from interior cell terrain vertices
+	var interior_terrain_verts := PackedVector3Array()
+	for mesh_inst in interior_mesh_instances:
+		if mesh_inst.mesh:
+			var mesh := mesh_inst.mesh as ArrayMesh
+			if mesh and mesh.get_surface_count() > 0:
+				var verts: PackedVector3Array = mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+				interior_terrain_verts.append_array(verts)
+
+	_fence_mesh_instance.mesh = MeshBuilder.build_fence_mesh_from_terrain(
+		result.edges, config, interior_terrain_verts
+	)
 
 	# Update collision from modified meshes (after apply_to_cell)
 	_update_collision()
@@ -103,6 +119,14 @@ func _update_collision() -> void:
 				var collision_shape := CollisionShape3D.new()
 				collision_shape.shape = shape
 				_collision_body.add_child(collision_shape)
+
+	# Fence collision
+	if _fence_mesh_instance.mesh:
+		var fence_shape := _fence_mesh_instance.mesh.create_trimesh_shape()
+		if fence_shape:
+			var collision_shape := CollisionShape3D.new()
+			collision_shape.shape = fence_shape
+			_collision_body.add_child(collision_shape)
 
 
 func regenerate_with_seed(new_seed: int) -> void:

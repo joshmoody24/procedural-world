@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="BoundaryTerritoryType" format=3]
+
+[ext_resource type="Script" path="res://systems/world-gen/resources/BoundaryTerritoryType.gd" id="1"]
+[ext_resource type="Resource" path="res://presets/tree_species_default.tres" id="2"]
+
+[resource]
+script = ExtResource("1")
+tree_species = ExtResource("2")
+tree_density = 0.01
+edge_avoidance = 2.0
+id = &"boundary"
+display_name = "Boundary Forest"
+color = Color(0.15, 0.4, 0.2, 1)
+weight = 1.0
+exclusion_radius = 80.0
+placement_count = 0

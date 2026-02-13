@@ -8,10 +8,13 @@ extends Resource
 @export var distance_constraints: Array[DistanceConstraint] = []
 
 @export_group("Fence")
-@export var fence_point_count: int = 24
-@export var fence_irregularity: float = 0.3  ## 0 = circle, 1 = very irregular
 @export var fence_height: float = 15.0
 @export var fence_color: Color = Color(0.4, 0.3, 0.2)
+
+@export_group("Boundary")
+@export var world_half_size: float = 2000.0  ## Half-width of the square world boundary
+@export var boundary_type: TerritoryType  ## Territory type for boundary ring cells
+@export var boundary_point_count: int = 20  ## Seed points in boundary ring
 
 @export_group("Paths")
 @export var path_texture_resolution: int = 512  ## Resolution of path distance texture
