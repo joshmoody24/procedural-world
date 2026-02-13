@@ -1,2 +1,0 @@
-class_name BoundaryTerritoryType
-extends ForestTerritoryType
