@@ -1,0 +1,12 @@
+[configuration]
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.1
+reloadable = true
+
+[libraries]
+linux.debug.x86_64 =     "res://rust/target/debug/libwildlife_preserve.so"
+linux.release.x86_64 =   "res://rust/target/release/libwildlife_preserve.so"
+windows.debug.x86_64 =   "res://rust/target/debug/wildlife_preserve.dll"
+windows.release.x86_64 = "res://rust/target/release/wildlife_preserve.dll"
+macos.debug =             "res://rust/target/debug/libwildlife_preserve.dylib"
+macos.release =           "res://rust/target/release/libwildlife_preserve.dylib"

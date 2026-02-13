@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://cu1uqhwn0j244"]
 
 [ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="3"]
+[ext_resource type="WorldConfig" uid="uid://ci7p8x7tsi8ks" path="res://world_config.tres" id="4_jyhfs"]
 [ext_resource type="Script" uid="uid://bjcste5iwkqen" path="res://entities/player/BirdsEyeCamera.gd" id="5"]
 [ext_resource type="Script" uid="uid://4hmuwpt1mouk" path="res://entities/player/ViewManager.gd" id="6"]
 
@@ -22,3 +23,6 @@ birds_eye_path = NodePath("../BirdsEyeCamera")
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=303744510]
 transform = Transform3D(0.866025, -0.353553, 0.353553, 0, 0.707107, 0.707107, -0.5, -0.612372, 0.612372, 0, 100, 0)
 shadow_enabled = true
+
+[node name="WorldGenerator" type="WorldGenerator" parent="." unique_id=456777624]
+config = ExtResource("4_jyhfs")

@@ -27,6 +27,7 @@
           pkgs.godot
           pkgs.pkg-config
           pkgs.clang
+          pkgs.cargo-watch
         ];
 
         shellHook = ''
