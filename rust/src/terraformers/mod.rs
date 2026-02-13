@@ -5,16 +5,23 @@ use rand::SeedableRng;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
+pub mod flat_terraformer;
+pub mod splat_map;
+
+use splat_map::MaterialWeights;
+
 pub struct TerraformContext {
     pub seed: u64,
     pub perimeter: Vec<Vector2>,
+    pub splat_map_resolution: i32,
 }
 
 impl TerraformContext {
-    pub fn child(&self, index: u64, perimeter: Vec<Vector2>) -> TerraformContext {
+    pub fn child(&self, index: u64, perimeter: Vec<Vector2>) -> Self {
         TerraformContext {
             seed: derive_seed(self.seed, index),
             perimeter,
+            splat_map_resolution: self.splat_map_resolution,
         }
     }
 
@@ -23,9 +30,15 @@ impl TerraformContext {
     }
 }
 
+pub struct SplatPaint {
+    pub world_pos: Vector2,
+    pub weights: MaterialWeights,
+}
+
 pub struct TerraformResult {
     pub meshes: Vec<Gd<ArrayMesh>>,
     pub objects: Vec<PlacedObject>,
+    pub splat_paints: Vec<SplatPaint>,
 }
 
 pub struct PlacedObject {
@@ -43,5 +56,3 @@ fn derive_seed(seed: u64, index: u64) -> u64 {
     index.hash(&mut hasher);
     hasher.finish()
 }
-
-pub mod flat_terraformer;

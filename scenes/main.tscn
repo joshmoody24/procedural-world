@@ -3,7 +3,9 @@
 [ext_resource type="PackedScene" path="res://entities/player/player.tscn" id="3"]
 [ext_resource type="WorldConfig" uid="uid://ci7p8x7tsi8ks" path="res://world_config.tres" id="4_jyhfs"]
 [ext_resource type="Script" uid="uid://bjcste5iwkqen" path="res://entities/player/BirdsEyeCamera.gd" id="5"]
+[ext_resource type="TextureLibrary" uid="uid://3aelbfgbugby" path="res://materials/texture_library.tres" id="5_tefeu"]
 [ext_resource type="Script" uid="uid://4hmuwpt1mouk" path="res://entities/player/ViewManager.gd" id="6"]
+[ext_resource type="Material" uid="uid://ttvtc53dk1hr" path="res://materials/terrain.tres" id="6_o6xl0"]
 
 [node name="Main" type="Node3D" unique_id=1541829367]
 
@@ -26,3 +28,8 @@ shadow_enabled = true
 
 [node name="WorldGenerator" type="WorldGenerator" parent="." unique_id=456777624]
 config = ExtResource("4_jyhfs")
+texture_library = ExtResource("5_tefeu")
+terrain_material = ExtResource("6_o6xl0")
+
+[node name="DirectionalLight3D2" type="DirectionalLight3D" parent="." unique_id=94587918]
+transform = Transform3D(1, 0, 0, 0, 0.5888579, 0.8082366, 0, -0.8082366, 0.5888579, 0, 1.3259448, 0)

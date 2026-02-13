@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3 uid="uid://ttvtc53dk1hr"]
+
+[ext_resource type="Shader" uid="uid://c4c1ybeh5yes2" path="res://materials/shaders/terrain.gdshader" id="1_uupk1"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_uupk1")
+shader_parameter/splat_origin = Vector2(0, 0)
+shader_parameter/splat_size = Vector2(0, 0)
+shader_parameter/grass_fine_scale = 0.5
+shader_parameter/grass_coarse_scale = 0.25
+shader_parameter/grass_blend = 0.5
+shader_parameter/dirt_scale = 0.5

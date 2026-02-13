@@ -1,0 +1,10 @@
+[gd_resource type="TextureLibrary" format=3 uid="uid://3aelbfgbugby"]
+
+[ext_resource type="Texture2D" uid="uid://dsur2153fyefj" path="res://materials/grass-coarse.png" id="1_c6es2"]
+[ext_resource type="Texture2D" uid="uid://dgeq4isf32b8h" path="res://materials/dirt.png" id="1_nhsiy"]
+[ext_resource type="Texture2D" uid="uid://ct1v2rd5k30lx" path="res://materials/grass-fine.png" id="2_nhsiy"]
+
+[resource]
+texture_grass_fine = ExtResource("2_nhsiy")
+texture_grass_coarse = ExtResource("1_c6es2")
+texture_dirt = ExtResource("1_nhsiy")

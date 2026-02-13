@@ -8,6 +8,8 @@ pub struct WorldConfig {
     pub seed: u32,
     #[export]
     pub world_size_meters: f32,
+    #[export]
+    pub splat_map_resolution: i32,
 
     base: Base<Resource>,
 }
@@ -18,6 +20,7 @@ impl IResource for WorldConfig {
         Self {
             seed: 0,
             world_size_meters: 1000.0,
+            splat_map_resolution: 256,
             base,
         }
     }
