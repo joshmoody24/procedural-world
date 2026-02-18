@@ -4,7 +4,9 @@ use godot::classes::{
 use godot::prelude::*;
 
 use crate::terraformers::forest_terraformer::ForestTerraformer;
+use crate::terraformers::lake_terraformer::LakeTerraformer;
 use crate::terraformers::splat_map::{SplatMapBuilder, TerrainMaterial};
+use crate::terraformers::voronoi_terraformer::{VoronoiCellConfig, VoronoiTerraformer};
 use crate::terraformers::{TerraformContext, Terraformer};
 use crate::texture_library::TextureLibrary;
 use crate::world_config::WorldConfig;
@@ -64,14 +66,31 @@ impl INode for WorldGenerator {
 
         let mut context = TerraformContext {
             seed: seed as u64,
+            root_seed: seed as u64,
             perimeter,
             splat_map_resolution: splat_res,
             terrain_height_amplitude: height_amp,
             terrain_noise_frequency: noise_freq,
+            vertex_spacing_meters: 16.0,
         };
 
-        let terraformer = ForestTerraformer {
-            vertex_spacing_meters: 16.0,
+        let terraformer = VoronoiTerraformer {
+            cell_configs: vec![
+                VoronoiCellConfig {
+                    terraformer: Box::new(LakeTerraformer { depth: 20.0 }),
+                    min_radius: 200.0,
+                    min_count: 1,
+                    max_count: 3,
+                    constraints: vec![],
+                },
+                VoronoiCellConfig {
+                    terraformer: Box::new(ForestTerraformer {}),
+                    min_radius: 150.0,
+                    min_count: 0,
+                    max_count: 9999,
+                    constraints: vec![],
+                },
+            ],
         };
         let result = terraformer.terraform(&mut context);
 

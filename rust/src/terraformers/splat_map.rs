@@ -2,6 +2,8 @@ use godot::classes::image::Format;
 use godot::classes::Image;
 use godot::prelude::*;
 
+use super::utils::poisson_disk::point_in_polygon;
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 #[repr(u8)]
 pub enum TerrainMaterial {
@@ -72,6 +74,7 @@ pub fn lerp_weights(a: &MaterialWeights, b: &MaterialWeights, t: f32) -> Materia
 }
 
 pub struct SplatGrid {
+    perimeter: Vec<Vector2>,
     origin: Vector2,
     size: Vector2,
     resolution: i32,
@@ -90,6 +93,7 @@ impl SplatGrid {
             .map(|p| p.y)
             .fold(f32::NEG_INFINITY, f32::max);
         Self {
+            perimeter: perimeter.to_vec(),
             origin: Vector2::new(min_x, min_y),
             size: Vector2::new(max_x - min_x, max_y - min_y),
             resolution,
@@ -100,15 +104,18 @@ impl SplatGrid {
         let mut paints = Vec::new();
         for py in 0..self.resolution {
             for px in 0..self.resolution {
+                let world_pos = Vector2::new(
+                    self.origin.x + (px as f32 + 0.5) / self.resolution as f32 * self.size.x,
+                    self.origin.y + (py as f32 + 0.5) / self.resolution as f32 * self.size.y,
+                );
+                if !point_in_polygon(world_pos, &self.perimeter) {
+                    continue;
+                }
                 let uv = Vector2::new(
                     (px as f32 + 0.5) / self.resolution as f32 * 2.0 - 1.0,
                     (py as f32 + 0.5) / self.resolution as f32 * 2.0 - 1.0,
                 );
                 if let Some(weights) = f(uv) {
-                    let world_pos = Vector2::new(
-                        self.origin.x + (px as f32 + 0.5) / self.resolution as f32 * self.size.x,
-                        self.origin.y + (py as f32 + 0.5) / self.resolution as f32 * self.size.y,
-                    );
                     paints.push(super::SplatPaint { world_pos, weights });
                 }
             }

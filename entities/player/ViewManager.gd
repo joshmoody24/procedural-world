@@ -25,6 +25,8 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_view"):
 		_toggle_view()
+	if event.is_action_pressed("toggle_render_mode"):
+		_toggle_render_mode()
 
 
 func _toggle_view() -> void:
@@ -41,3 +43,11 @@ func _toggle_view() -> void:
 			_birds_eye.deactivate()
 		if _player and _player.has_method("activate"):
 			_player.activate()
+
+
+func _toggle_render_mode() -> void:
+	var vp := get_viewport()
+	if vp.debug_draw == Viewport.DEBUG_DRAW_WIREFRAME:
+		vp.debug_draw = Viewport.DEBUG_DRAW_DISABLED
+	else:
+		vp.debug_draw = Viewport.DEBUG_DRAW_WIREFRAME

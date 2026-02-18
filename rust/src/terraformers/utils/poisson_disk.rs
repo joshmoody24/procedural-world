@@ -162,7 +162,7 @@ pub fn point_in_polygon(point: Vector2, polygon: &[Vector2]) -> bool {
     inside
 }
 
-fn bounding_box(polygon: &[Vector2]) -> (Vector2, Vector2) {
+pub fn bounding_box(polygon: &[Vector2]) -> (Vector2, Vector2) {
     let mut min = polygon[0];
     let mut max = polygon[0];
     for &p in &polygon[1..] {

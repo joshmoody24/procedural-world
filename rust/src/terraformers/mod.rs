@@ -10,25 +10,31 @@ pub mod forest_terraformer;
 pub mod lake_terraformer;
 pub mod splat_map;
 pub mod utils;
+pub mod voronoi_terraformer;
 
 use splat_map::MaterialWeights;
 
 pub struct TerraformContext {
     pub seed: u64,
+    /// Seed that stays constant across all child contexts, used for global terrain noise.
+    pub root_seed: u64,
     pub perimeter: Vec<Vector2>,
     pub splat_map_resolution: i32,
     pub terrain_height_amplitude: f32,
     pub terrain_noise_frequency: f32,
+    pub vertex_spacing_meters: f32,
 }
 
 impl TerraformContext {
     pub fn child(&self, index: u64, perimeter: Vec<Vector2>) -> Self {
         TerraformContext {
             seed: derive_seed(self.seed, index),
+            root_seed: self.root_seed,
             perimeter,
             splat_map_resolution: self.splat_map_resolution,
             terrain_height_amplitude: self.terrain_height_amplitude,
             terrain_noise_frequency: self.terrain_noise_frequency,
+            vertex_spacing_meters: self.vertex_spacing_meters,
         }
     }
 

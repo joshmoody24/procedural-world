@@ -15,6 +15,8 @@ func _ready() -> void:
 	add_child(_camera)
 
 	position.y = height
+	# get_viewport().debug_draw = Viewport.DEBUG_DRAW_WIREFRAME
+
 
 
 func _input(event: InputEvent) -> void:

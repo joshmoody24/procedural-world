@@ -22,3 +22,4 @@ There is no test harness — verification is visual by running the Godot project
 - **rand 0.10**: `random()` is on the `RngExt` trait, not `Rng`
 - **Polygon inset**: Use `Geometry2D.offset_polygon()` (Clipper). Simpler approaches break on real polygons. Always inset *before* Chaikin smoothing, never after
 - **Winding order**: CCW from above = upward normals for ground. When normals are wrong, swap 2nd and 3rd vertex per triangle
+- **Code ordering**: Helper functions go below exported functions/structs/impls, not above
