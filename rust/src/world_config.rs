@@ -10,6 +10,10 @@ pub struct WorldConfig {
     pub world_size_meters: f32,
     #[export]
     pub splat_map_resolution: i32,
+    #[export]
+    pub terrain_height_amplitude: f32,
+    #[export]
+    pub terrain_noise_frequency: f32,
 
     base: Base<Resource>,
 }
@@ -21,6 +25,8 @@ impl IResource for WorldConfig {
             seed: 0,
             world_size_meters: 1000.0,
             splat_map_resolution: 256,
+            terrain_height_amplitude: 40.0,
+            terrain_noise_frequency: 0.005,
             base,
         }
     }

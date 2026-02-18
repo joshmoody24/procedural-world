@@ -6,7 +6,10 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 
 pub mod flat_terraformer;
+pub mod forest_terraformer;
+pub mod lake_terraformer;
 pub mod splat_map;
+pub mod utils;
 
 use splat_map::MaterialWeights;
 
@@ -14,6 +17,8 @@ pub struct TerraformContext {
     pub seed: u64,
     pub perimeter: Vec<Vector2>,
     pub splat_map_resolution: i32,
+    pub terrain_height_amplitude: f32,
+    pub terrain_noise_frequency: f32,
 }
 
 impl TerraformContext {
@@ -22,6 +27,8 @@ impl TerraformContext {
             seed: derive_seed(self.seed, index),
             perimeter,
             splat_map_resolution: self.splat_map_resolution,
+            terrain_height_amplitude: self.terrain_height_amplitude,
+            terrain_noise_frequency: self.terrain_noise_frequency,
         }
     }
 

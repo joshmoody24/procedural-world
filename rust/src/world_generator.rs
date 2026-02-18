@@ -3,7 +3,7 @@ use godot::classes::{
 };
 use godot::prelude::*;
 
-use crate::terraformers::flat_terraformer::FlatTerraformer;
+use crate::terraformers::forest_terraformer::ForestTerraformer;
 use crate::terraformers::splat_map::{SplatMapBuilder, TerrainMaterial};
 use crate::terraformers::{TerraformContext, Terraformer};
 use crate::texture_library::TextureLibrary;
@@ -34,7 +34,7 @@ impl INode for WorldGenerator {
     }
 
     fn ready(&mut self) {
-        let (seed, world_size, splat_res) = {
+        let (seed, world_size, splat_res, height_amp, noise_freq) = {
             let config = self
                 .config
                 .as_ref()
@@ -44,6 +44,8 @@ impl INode for WorldGenerator {
                 config.seed,
                 config.world_size_meters,
                 config.splat_map_resolution,
+                config.terrain_height_amplitude,
+                config.terrain_noise_frequency,
             )
         };
 
@@ -64,9 +66,13 @@ impl INode for WorldGenerator {
             seed: seed as u64,
             perimeter,
             splat_map_resolution: splat_res,
+            terrain_height_amplitude: height_amp,
+            terrain_noise_frequency: noise_freq,
         };
 
-        let terraformer = FlatTerraformer;
+        let terraformer = ForestTerraformer {
+            vertex_spacing_meters: 16.0,
+        };
         let result = terraformer.terraform(&mut context);
 
         // build splat map
