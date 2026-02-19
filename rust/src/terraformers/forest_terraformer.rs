@@ -1,7 +1,7 @@
 use super::splat_map::{weights_for, SplatGrid, TerrainMaterial};
 use super::utils::height::{make_noise, terrain_height};
 use super::utils::mesh::build_terrain_mesh;
-use super::{TerraformContext, TerraformResult, Terraformer};
+use super::{TerraformContext, TerraformMesh, TerraformResult, Terraformer};
 
 pub struct ForestTerraformer {}
 
@@ -24,9 +24,10 @@ impl Terraformer for ForestTerraformer {
         let splat_paints = grid.paint(|_uv| Some(grass));
 
         TerraformResult {
-            meshes: vec![mesh],
+            meshes: vec![TerraformMesh::terrain(mesh)],
             objects: vec![],
             splat_paints,
+            path_edges: vec![],
         }
     }
 }

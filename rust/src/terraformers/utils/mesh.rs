@@ -74,6 +74,31 @@ pub fn build_terrain_mesh(
     st.commit().unwrap()
 }
 
+/// Build a flat fan mesh from a polygon perimeter at a uniform height.
+///
+/// Fan triangulation from centroid + boundary vertices. Normals point UP,
+/// UVs are world XZ coordinates.
+pub fn build_flat_fan_mesh(perimeter: &[Vector2], height: f32) -> Gd<ArrayMesh> {
+    let centroid = perimeter.iter().sum::<Vector2>() / perimeter.len() as f32;
+
+    let mut st = SurfaceTool::new_gd();
+    st.begin(PrimitiveType::TRIANGLES);
+    st.set_color(Color::WHITE);
+
+    for i in 0..perimeter.len() {
+        let a = perimeter[i];
+        let b = perimeter[(i + 1) % perimeter.len()];
+
+        for &p in &[centroid, a, b] {
+            st.set_normal(Vector3::UP);
+            st.set_uv(Vector2::new(p.x, p.y));
+            st.add_vertex(Vector3::new(p.x, height, p.y));
+        }
+    }
+
+    st.commit().unwrap()
+}
+
 /// Subdivide each edge of a polygon so no segment is longer than `max_spacing`.
 ///
 /// Uses canonical edge direction (always interpolates from lexicographically

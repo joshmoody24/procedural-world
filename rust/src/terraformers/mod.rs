@@ -1,4 +1,4 @@
-use godot::classes::ArrayMesh;
+use godot::classes::{ArrayMesh, ShaderMaterial};
 use godot::prelude::*;
 use rand::rngs::StdRng;
 use rand::SeedableRng;
@@ -23,6 +23,7 @@ pub struct TerraformContext {
     pub terrain_height_amplitude: f32,
     pub terrain_noise_frequency: f32,
     pub vertex_spacing_meters: f32,
+    pub path_width_meters: f32,
 }
 
 impl TerraformContext {
@@ -35,6 +36,7 @@ impl TerraformContext {
             terrain_height_amplitude: self.terrain_height_amplitude,
             terrain_noise_frequency: self.terrain_noise_frequency,
             vertex_spacing_meters: self.vertex_spacing_meters,
+            path_width_meters: self.path_width_meters,
         }
     }
 
@@ -48,10 +50,36 @@ pub struct SplatPaint {
     pub weights: MaterialWeights,
 }
 
+pub enum MeshMaterial {
+    /// WorldGenerator applies the terrain shader with splat map uniforms.
+    Terrain,
+    /// Terraformer provides its own material (water, lakebed, etc.).
+    Custom(Gd<ShaderMaterial>),
+}
+
+pub struct TerraformMesh {
+    pub mesh: Gd<ArrayMesh>,
+    pub material: MeshMaterial,
+    /// Whether to generate a collision shape for this mesh.
+    pub has_collision: bool,
+}
+
+impl TerraformMesh {
+    /// Convenience for a mesh that gets the terrain shader and collision.
+    pub fn terrain(mesh: Gd<ArrayMesh>) -> Self {
+        Self {
+            mesh,
+            material: MeshMaterial::Terrain,
+            has_collision: true,
+        }
+    }
+}
+
 pub struct TerraformResult {
-    pub meshes: Vec<Gd<ArrayMesh>>,
+    pub meshes: Vec<TerraformMesh>,
     pub objects: Vec<PlacedObject>,
     pub splat_paints: Vec<SplatPaint>,
+    pub path_edges: Vec<[Vector2; 2]>,
 }
 
 pub struct PlacedObject {

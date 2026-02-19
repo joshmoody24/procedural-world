@@ -2,7 +2,7 @@ use godot::classes::SurfaceTool;
 use godot::prelude::*;
 
 use super::splat_map::{lerp_weights, weights_for, SplatGrid, TerrainMaterial};
-use super::{TerraformContext, TerraformResult, Terraformer};
+use super::{TerraformContext, TerraformMesh, TerraformResult, Terraformer};
 
 pub struct FlatTerraformer;
 
@@ -47,9 +47,10 @@ impl Terraformer for FlatTerraformer {
         });
 
         TerraformResult {
-            meshes: vec![mesh],
+            meshes: vec![TerraformMesh::terrain(mesh)],
             objects: vec![],
             splat_paints,
+            path_edges: vec![],
         }
     }
 }

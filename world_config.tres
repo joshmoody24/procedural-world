@@ -2,4 +2,5 @@
 
 [resource]
 seed = -4
-splat_map_resolution = 64
+world_size_meters = 3000.0
+path_width_meters = 12.0

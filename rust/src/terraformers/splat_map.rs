@@ -56,6 +56,79 @@ impl SplatMapBuilder {
         }
     }
 
+    pub fn blur(&mut self, passes: i32) {
+        let res = self.resolution as usize;
+        let pixel_count = res * res;
+
+        // Bulk-read image data (one FFI call instead of res² get_pixel calls)
+        let raw = self.image.get_data();
+        let mut buf: Vec<[f32; 4]> = Vec::with_capacity(pixel_count);
+        for i in 0..pixel_count {
+            let base = i * 4;
+            buf.push([
+                raw[base] as f32 / 255.0,
+                raw[base + 1] as f32 / 255.0,
+                raw[base + 2] as f32 / 255.0,
+                raw[base + 3] as f32 / 255.0,
+            ]);
+        }
+
+        let mut out = vec![[0.0_f32; 4]; pixel_count];
+
+        for _ in 0..passes {
+            for y in 0..res {
+                for x in 0..res {
+                    let mut sum = [0.0_f32; 4];
+                    let mut count = 0.0_f32;
+
+                    let y0 = y.saturating_sub(1);
+                    let y1 = (y + 1).min(res - 1);
+                    let x0 = x.saturating_sub(1);
+                    let x1 = (x + 1).min(res - 1);
+
+                    for ny in y0..=y1 {
+                        for nx in x0..=x1 {
+                            let p = buf[ny * res + nx];
+                            sum[0] += p[0];
+                            sum[1] += p[1];
+                            sum[2] += p[2];
+                            sum[3] += p[3];
+                            count += 1.0;
+                        }
+                    }
+
+                    let inv = 1.0 / count;
+                    out[y * res + x] = [
+                        sum[0] * inv,
+                        sum[1] * inv,
+                        sum[2] * inv,
+                        sum[3] * inv,
+                    ];
+                }
+            }
+            std::mem::swap(&mut buf, &mut out);
+        }
+
+        // Bulk-write back (one FFI call instead of res² set_pixel calls)
+        let mut bytes = PackedByteArray::new();
+        bytes.resize(pixel_count * 4);
+        for (i, pixel) in buf.iter().enumerate() {
+            let base = i * 4;
+            bytes[base] = (pixel[0] * 255.0 + 0.5) as u8;
+            bytes[base + 1] = (pixel[1] * 255.0 + 0.5) as u8;
+            bytes[base + 2] = (pixel[2] * 255.0 + 0.5) as u8;
+            bytes[base + 3] = (pixel[3] * 255.0 + 0.5) as u8;
+        }
+        self.image = Image::create_from_data(
+            self.resolution,
+            self.resolution,
+            false,
+            Format::RGBA8,
+            &bytes,
+        )
+        .unwrap();
+    }
+
     pub fn build(self) -> SplatMap {
         SplatMap {
             image: self.image,

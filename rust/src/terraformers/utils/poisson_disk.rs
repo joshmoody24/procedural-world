@@ -7,6 +7,7 @@ use rand::RngExt;
 pub fn poisson_disk_sample(perimeter: &[Vector2], spacing: f32, rng: &mut StdRng) -> Vec<Vector2> {
     let cell_size = spacing / std::f32::consts::SQRT_2;
     let k = 30; // candidate attempts per active point
+    let min_boundary_dist = spacing * 0.1;
 
     // Compute AABB
     let (min, max) = bounding_box(perimeter);
@@ -59,6 +60,11 @@ pub fn poisson_disk_sample(perimeter: &[Vector2], spacing: f32, rng: &mut StdRng
             );
 
             if !point_in_polygon(candidate, perimeter) {
+                continue;
+            }
+
+            // Reject points too close to the boundary to prevent degenerate triangles
+            if min_distance_to_boundary(candidate, perimeter) < min_boundary_dist {
                 continue;
             }
 
@@ -172,4 +178,17 @@ pub fn bounding_box(polygon: &[Vector2]) -> (Vector2, Vector2) {
         max.y = max.y.max(p.y);
     }
     (min, max)
+}
+
+fn min_distance_to_boundary(point: Vector2, perimeter: &[Vector2]) -> f32 {
+    let mut min_dist = f32::MAX;
+    for i in 0..perimeter.len() {
+        let a = perimeter[i];
+        let b = perimeter[(i + 1) % perimeter.len()];
+        let ab = b - a;
+        let t = ((point - a).dot(ab) / ab.dot(ab)).clamp(0.0, 1.0);
+        let closest = a + ab * t;
+        min_dist = min_dist.min(point.distance_to(closest));
+    }
+    min_dist
 }
